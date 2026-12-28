@@ -2389,6 +2389,7 @@ public abstract class RecentsView<
 
         // Clear all button alpha was set by the previous line.
         mActionsView.getIndexScrollAlpha().updateValue(1 - mClearAllButton.getScrollAlpha());
+        ExtRecentsStack.apply(this);
     }
 
     @Override
@@ -5801,6 +5802,7 @@ public abstract class RecentsView<
         for (int i = mScrollListeners.size() - 1; i >= 0; i--) {
             mScrollListeners.valueAt(i).onScrollChanged();
         }
+        ExtRecentsStack.apply(this);
     }
 
     private static class PinnedStackAnimationListener<T extends RecentsViewContainer> extends

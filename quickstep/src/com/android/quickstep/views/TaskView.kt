@@ -492,6 +492,26 @@ constructor(
             applyTranslationY()
         }
 
+    var extStackApplied = false
+
+    var extStackTranslationX = 0f
+        set(value) {
+            if (field == value) return
+            field = value
+            applyTranslationX()
+        }
+
+    var extStackScale = 1f
+        set(value) {
+            if (field == value) return
+            field = value
+            applyScale()
+        }
+
+    fun setExtStackHeaderAlpha(alpha: Float) {
+        getTaskIcons().forEach { (icon, _) -> icon.alpha = alpha }
+    }
+
     private val taskViewAlpha = MultiValueAlpha(this, Alpha.entries.size)
     protected var stableAlpha by MultiPropertyDelegate(taskViewAlpha, Alpha.Stable)
     var attachAlpha by MultiPropertyDelegate(taskViewAlpha, Alpha.Attach)
@@ -1777,6 +1797,7 @@ constructor(
             persistentScale *
                 dismissScale *
                 animateToIconScale *
+                extStackScale *
                 Utilities.mapRange(modalness, 1f, modalScale)
         scaleX = scale
         scaleY = scale
@@ -1791,7 +1812,8 @@ constructor(
                 splitSelectTranslationX +
                 gridEndTranslationX +
                 persistentTranslationX +
-                animateToIconTranslationX
+                animateToIconTranslationX +
+                extStackTranslationX
     }
 
     private fun applyTranslationY() {
@@ -1885,6 +1907,10 @@ constructor(
         animateToIconScale = 1f
         animateToIconTranslationX = 0f
         animateToIconTranslationY = 0f
+        extStackTranslationX = 0f
+        extStackScale = 1f
+        setExtStackHeaderAlpha(1f)
+        extStackApplied = false
     }
 
     private fun getGridTrans(endTranslation: Float) =
