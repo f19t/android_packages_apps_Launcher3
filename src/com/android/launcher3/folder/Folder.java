@@ -939,6 +939,7 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
         if (animate) {
             animateClosed();
         } else {
+            ExtFolderAnimation.resetWorkspaceScale(this);
             closeComplete(false);
             post(this::announceAccessibilityChanges);
         }
@@ -1018,6 +1019,7 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
     private void closeComplete(boolean wasAnimated) {
         mIsOpen = false;
         mBlurBackgroundHelper.folderCloseComplete();
+        ExtFolderAnimation.resetWorkspaceScale(this);
 
         // TODO: Clear all active animations.
         BaseDragLayer parent = (BaseDragLayer) getParent();

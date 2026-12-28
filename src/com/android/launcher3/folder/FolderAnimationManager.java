@@ -48,6 +48,7 @@ import com.android.launcher3.Utilities;
 import com.android.launcher3.anim.PropertyResetListener;
 import com.android.launcher3.apppairs.AppPairIcon;
 import com.android.launcher3.celllayout.CellLayoutLayoutParams;
+import com.android.launcher3.ext.ExtLauncherConfig;
 import com.android.launcher3.graphics.ShapeDelegate;
 import com.android.launcher3.graphics.ThemeManager;
 import com.android.launcher3.util.Themes;
@@ -81,6 +82,7 @@ public class FolderAnimationManager implements FolderAnimationCreator {
 
     private final int mDuration;
     private final int mDelay;
+    private int mActiveDuration;
 
     private final Interpolator mFolderOpenInterpolator;
     private final Interpolator mFolderCloseInterpolator;
@@ -110,6 +112,7 @@ public class FolderAnimationManager implements FolderAnimationCreator {
 
         Resources res = mContent.getResources();
         mDuration = res.getInteger(R.integer.config_materialFolderExpandDuration);
+        mActiveDuration = mDuration;
         mDelay = res.getInteger(R.integer.config_folderDelay);
 
         mFolderOpenInterpolator = AnimationUtils.loadInterpolator(mContext,
@@ -136,6 +139,11 @@ public class FolderAnimationManager implements FolderAnimationCreator {
     @Override
     public AnimatorSet createAnimatorSet(boolean isOpening) {
         mIsOpening = isOpening;
+        final boolean extFolder = ExtLauncherConfig.isFolderAnimEnabled();
+        mActiveDuration = extFolder
+                ? (mIsOpening ? ExtFolderAnimation.OPEN_DURATION_MS
+                        : ExtFolderAnimation.CLOSE_DURATION_MS)
+                : mDuration;
         final BaseDragLayer.LayoutParams lp =
                 (BaseDragLayer.LayoutParams) mFolder.getLayoutParams();
         mFolderIcon.getPreviewItemManager().recomputePreviewDrawingParams();
@@ -233,14 +241,14 @@ public class FolderAnimationManager implements FolderAnimationCreator {
             if (mIsOpening) {
                 mFolder.mFooter.setAlpha(0);
                 footerAlphaDuration = LARGE_FOLDER_FOOTER_DURATION;
-                footerStartDelay = mDuration - footerAlphaDuration;
+                footerStartDelay = Math.max(0, mActiveDuration - footerAlphaDuration);
             } else {
                 footerAlphaDuration = 0;
                 footerStartDelay = 0;
             }
         } else {
             footerStartDelay = 0;
-            footerAlphaDuration = mDuration;
+            footerAlphaDuration = mActiveDuration;
         }
         play(a, getAnimator(mFolder.mFooter, ALPHA, 0, 1f), footerStartDelay, footerAlphaDuration);
 
@@ -271,9 +279,17 @@ public class FolderAnimationManager implements FolderAnimationCreator {
 
         // Fade in the folder name, as the text can overlap the icons when grid size is small.
         mFolder.getFolderName().setAlpha(mIsOpening ? 0f : 1f);
-        play(a, getAnimator(mFolder.getFolderName(), View.ALPHA, 0, 1),
-                mIsOpening ? FOLDER_NAME_ALPHA_DURATION : 0,
-                mIsOpening ? mDuration - FOLDER_NAME_ALPHA_DURATION : FOLDER_NAME_ALPHA_DURATION);
+        if (extFolder && mIsOpening) {
+            final int nameDelay = Math.round(mActiveDuration * ExtFolderAnimation.NAME_DELAY_FRACTION);
+            final int nameDuration = Math.max(1, mActiveDuration - nameDelay);
+            play(a, getAnimator(mFolder.getFolderName(), View.ALPHA, 0, 1),
+                    nameDelay, nameDuration);
+        } else {
+            play(a, getAnimator(mFolder.getFolderName(), View.ALPHA, 0, 1),
+                    mIsOpening ? FOLDER_NAME_ALPHA_DURATION : 0,
+                    mIsOpening ? mActiveDuration - FOLDER_NAME_ALPHA_DURATION
+                            : FOLDER_NAME_ALPHA_DURATION);
+        }
 
         // Translate the footer so that it tracks the bottom of the content.
         float normalHeight = mFolder.getContentAreaHeight();
@@ -282,9 +298,12 @@ public class FolderAnimationManager implements FolderAnimationCreator {
         play(a, getAnimator(mFolder.mFooter, View.TRANSLATION_Y, -diff, 0f));
 
         // Animate the elevation midway so that the shadow is not noticeable in the background.
-        int midDuration = mDuration / 2;
+        int midDuration = mActiveDuration / 2;
         Animator z = getAnimator(mFolder, View.TRANSLATION_Z, -mFolder.getElevation(), 0);
         play(a, z, mIsOpening ? midDuration : 0, midDuration);
+        if (extFolder) {
+            ExtFolderAnimation.attachWorkspaceScale(mFolder, mIsOpening, a, mActiveDuration);
+        }
 
         // Store clip variables.
         // Because {@link #onAnimationStart} and {@link #onAnimationEnd} callbacks are sent to
@@ -472,7 +491,7 @@ public class FolderAnimationManager implements FolderAnimationCreator {
     }
 
     private void play(AnimatorSet as, Animator a) {
-        play(as, a, a.getStartDelay(), mDuration);
+        play(as, a, a.getStartDelay(), mActiveDuration);
     }
 
     private void play(AnimatorSet as, Animator a, long startDelay, int duration) {
@@ -493,6 +512,9 @@ public class FolderAnimationManager implements FolderAnimationCreator {
             return mIsOpening
                     ? mLargeFolderPreviewItemOpenInterpolator
                     : mLargeFolderPreviewItemCloseInterpolator;
+        }
+        if (ExtLauncherConfig.isFolderAnimEnabled()) {
+            return ExtFolderAnimation.getInterpolator(mIsOpening);
         }
         return mIsOpening ? mFolderOpenInterpolator : mFolderCloseInterpolator;
     }
