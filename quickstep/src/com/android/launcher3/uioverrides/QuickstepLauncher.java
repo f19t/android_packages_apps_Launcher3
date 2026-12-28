@@ -144,6 +144,7 @@ import com.android.launcher3.desktop.DesktopRecentsTransitionController;
 import com.android.launcher3.display.DisplayController;
 import com.android.launcher3.display.LauncherDisplayInfo;
 import com.android.launcher3.ext.ExtLauncherConfig;
+import com.android.launcher3.ext.ExtLauncherUnlockController;
 import com.android.launcher3.hybridhotseat.HotseatPredictionController;
 import com.android.launcher3.logging.InstanceId;
 import com.android.launcher3.logging.StatsLogManager;
@@ -309,6 +310,8 @@ public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
     private final OverviewChangeListener mOverviewChangeListener = this::onOverviewTargetChanged;
 
     private BubbleFeatureConfig mBubbleFeatureConfig;
+    private ExtLauncherUnlockController mExtUnlockController;
+    private Runnable mExtUnlockConfigListener;
 
     private void setupBlurState() {
         ListenableRef<Boolean> blurState = WindowBlurState.getInstance(this);
@@ -339,6 +342,14 @@ public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
         setupBlurState();
         super.setupViews();
         ExtLauncherConfig.init(this);
+        mExtUnlockController = new ExtLauncherUnlockController(this);
+        mExtUnlockConfigListener = () -> {
+            if (mExtUnlockController != null) {
+                mExtUnlockController.syncRegistration();
+            }
+        };
+        ExtLauncherConfig.addUnlockAnimListener(mExtUnlockConfigListener);
+        mExtUnlockController.syncRegistration();
         SurfaceTransactionApplier surfaceTransactionApplier = new SurfaceTransactionApplier(
                 getRootView());
         mDepthController.setSurfaceTransactionApplier(surfaceTransactionApplier);
@@ -647,6 +658,14 @@ public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
 
     @Override
     public void onDestroy() {
+        if (mExtUnlockConfigListener != null) {
+            ExtLauncherConfig.removeUnlockAnimListener(mExtUnlockConfigListener);
+            mExtUnlockConfigListener = null;
+        }
+        if (mExtUnlockController != null) {
+            mExtUnlockController.destroy();
+            mExtUnlockController = null;
+        }
         if (mAppTransitionManager != null) {
             mAppTransitionManager.onActivityDestroyed();
         }
