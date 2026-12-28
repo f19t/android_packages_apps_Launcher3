@@ -74,12 +74,14 @@ import com.android.launcher3.anim.AnimatedFloat;
 import com.android.launcher3.anim.AnimatorPlaybackController;
 import com.android.launcher3.anim.PendingAnimation;
 import com.android.launcher3.display.DisplayController;
+import com.android.launcher3.ext.ExtLauncherConfig;
 import com.android.launcher3.states.StateAnimationConfig;
 import com.android.launcher3.touch.BaseSwipeDetector;
 import com.android.launcher3.touch.BothAxesSwipeDetector;
 import com.android.launcher3.uioverrides.QuickstepLauncher;
 import com.android.launcher3.util.TouchController;
 import com.android.launcher3.util.VibratorWrapper;
+import com.android.quickstep.ExtQuickSwitchTuning;
 import com.android.quickstep.SystemUiProxy;
 import com.android.quickstep.util.AnimatorControllerWithResistance;
 import com.android.quickstep.util.LayoutUtils;
@@ -117,6 +119,7 @@ public class NoButtonQuickSwitchTouchController implements TouchController,
     private LauncherState mStartState;
 
     private boolean mIsHomeScreenVisible = true;
+    private boolean mExtPassedThreshold = false;
 
     // As we drag, we control 3 animations: one to get non-overview components out of the way,
     // and the other two to set overview properties based on x and y progress.
@@ -197,6 +200,7 @@ public class NoButtonQuickSwitchTouchController implements TouchController,
     public void onDragStart(boolean start) {
         mMotionPauseDetector.clear();
         mMotionPauseDetector.setIsTrackpadGesture(mIsTrackpadSwipe);
+        mExtPassedThreshold = false;
         if (start) {
             InteractionJankMonitorWrapper.begin(mRecentsView, Cuj.CUJ_LAUNCHER_QUICK_SWITCH);
             InteractionJankMonitorWrapper.begin(mRecentsView, Cuj.CUJ_LAUNCHER_APP_SWIPE_TO_RECENTS,
@@ -327,6 +331,12 @@ public class NoButtonQuickSwitchTouchController implements TouchController,
 
         if (mXOverviewAnim != null) {
             mXOverviewAnim.setPlayFraction(xProgress);
+            boolean passedThreshold = mXOverviewAnim.getInterpolatedProgress() > 0.5f;
+            if (ExtLauncherConfig.isQuickSwitchEnabled()
+                    && passedThreshold != mExtPassedThreshold) {
+                ExtQuickSwitchTuning.performThresholdHaptic(mRecentsView);
+            }
+            mExtPassedThreshold = passedThreshold;
         }
         if (mYOverviewAnim != null) {
             mYOverviewAnim.updateValue(yProgress);
@@ -404,8 +414,14 @@ public class NoButtonQuickSwitchTouchController implements TouchController,
                 Math.abs(endXProgress - startXProgress));
         ValueAnimator xOverviewAnim = mXOverviewAnim.getAnimationPlayer();
         xOverviewAnim.setFloatValues(startXProgress, endXProgress);
-        xOverviewAnim.setDuration(xDuration)
-                .setInterpolator(scrollInterpolatorForVelocity(velocity.x));
+        if (ExtLauncherConfig.isQuickSwitchEnabled()) {
+            xDuration = ExtQuickSwitchTuning.adjustSettleDuration(xDuration);
+            xOverviewAnim.setDuration(xDuration)
+                    .setInterpolator(ExtQuickSwitchTuning.SETTLE_INTERPOLATOR);
+        } else {
+            xOverviewAnim.setDuration(xDuration)
+                    .setInterpolator(scrollInterpolatorForVelocity(velocity.x));
+        }
         mXOverviewAnim.dispatchOnStart();
 
         boolean flingUpToNormal = verticalFling && velocity.y < 0 && targetState == NORMAL;

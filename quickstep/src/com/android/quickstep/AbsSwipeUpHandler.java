@@ -118,6 +118,7 @@ import com.android.launcher3.LifecycleTracker;
 import com.android.launcher3.QuickstepTransitionManager;
 import com.android.launcher3.R;
 import com.android.launcher3.Utilities;
+import com.android.launcher3.ext.ExtLauncherConfig;
 import com.android.launcher3.anim.AnimationSuccessListener;
 import com.android.launcher3.anim.AnimatorPlaybackController;
 import com.android.launcher3.compat.AccessibilityManagerCompat;
@@ -3133,9 +3134,13 @@ public abstract class AbsSwipeUpHandler<
 
     // Scaling of RecentsView during quick switch based on amount of recents scroll
     private float getScaleProgressDueToScroll() {
-        if (mContainer == null || mRecentsView == null
-                || !mContainer.getDeviceProfile().getDeviceProperties().isLargeScreen()
-                || !shouldLinkRecentsViewScroll()) {
+        if (mContainer == null || mRecentsView == null || !shouldLinkRecentsViewScroll()) {
+            return 0;
+        }
+        final boolean isLargeScreen = mContainer.getDeviceProfile().getDeviceProperties()
+                .isLargeScreen();
+        final boolean useExtTuning = !isLargeScreen && ExtLauncherConfig.isQuickSwitchEnabled();
+        if (!isLargeScreen && !useExtTuning) {
             return 0;
         }
 
@@ -3145,8 +3150,10 @@ public abstract class AbsSwipeUpHandler<
                 carouselTaskSize.width(), carouselTaskSize.height());
         maxScrollOffset += mRecentsView.getPageSpacing();
 
-        float maxScaleProgress =
-                MAX_QUICK_SWITCH_RECENTS_SCALE_PROGRESS * mRecentsView.getMaxScaleForFullScreen();
+        float maxScaleBase = useExtTuning
+                ? ExtQuickSwitchTuning.PHONE_MAX_SCALE_PROGRESS
+                : MAX_QUICK_SWITCH_RECENTS_SCALE_PROGRESS;
+        float maxScaleProgress = maxScaleBase * mRecentsView.getMaxScaleForFullScreen();
         float scaleProgress = maxScaleProgress;
 
         if (scrollOffset < mQuickSwitchScaleScrollThreshold) {
