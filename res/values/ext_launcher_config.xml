@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <bool name="config_ext_launcher_open_anim">true</bool>
+    <bool name="config_ext_recents_stack">true</bool>
+    <bool name="config_ext_folder_anim">true</bool>
+    <bool name="config_ext_quick_switch">true</bool>
+</resources>
