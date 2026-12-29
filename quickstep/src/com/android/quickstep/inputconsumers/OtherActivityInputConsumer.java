@@ -295,6 +295,15 @@ public class OtherActivityInputConsumer extends ContextWrapper implements InputC
                 }
                 mLastPos.set(ev.getX(pointerIndex), ev.getY(pointerIndex));
                 float displacement = getDisplacement(ev);
+                if (mPassedWindowMoveSlop
+                        && mGestureState.getRunningTask() != null
+                        && !mGestureState.getRunningTask().isHomeTask()) {
+                    com.android.launcher3.ext.ExtFreeformLauncher.updateMiniTargetIndicator(
+                            this,
+                            null,
+                            com.android.launcher3.ext.ExtFreeformLauncher.isInMiniHotZone(
+                                    this, mLastPos.x, mLastPos.y));
+                }
                 float displacementX = mLastPos.x - mDownPos.x;
                 float displacementY = mLastPos.y - mDownPos.y;
 
@@ -399,6 +408,10 @@ public class OtherActivityInputConsumer extends ContextWrapper implements InputC
                 break;
             }
             case ACTION_CANCEL:
+                com.android.launcher3.ext.ExtFreeformLauncher.updateMiniTargetIndicator(
+                        this, null, false);
+                finishTouchTracking(ev);
+                break;
             case ACTION_UP: {
                 if (DEBUG_FAILED_QUICKSWITCH && !mPassedWindowMoveSlop) {
                     float displacementX = mLastPos.x - mDownPos.x;
@@ -406,6 +419,21 @@ public class OtherActivityInputConsumer extends ContextWrapper implements InputC
                     Log.d("Quickswitch", "mPassedWindowMoveSlop=false"
                             + " disp=" + squaredHypot(displacementX, displacementY)
                             + " slop=" + mSquaredTouchSlop);
+                }
+                if (mPassedWindowMoveSlop
+                        && mGestureState.getRunningTask() != null
+                        && !mGestureState.getRunningTask().isHomeTask()
+                        && com.android.launcher3.ext.ExtFreeformLauncher.isInMiniHotZone(
+                                this, mLastPos.x, mLastPos.y)) {
+                    int[] taskIds = mGestureState.getRunningTaskIds(false);
+                    int runningTaskId = taskIds.length > 0 ? taskIds[0] : -1;
+                    if (runningTaskId != -1) {
+                        com.android.launcher3.ext.ExtFreeformLauncher.enterMiniFromSwipeUp(
+                                this, runningTaskId, null);
+                    }
+                } else {
+                    com.android.launcher3.ext.ExtFreeformLauncher.updateMiniTargetIndicator(
+                            this, null, false);
                 }
                 finishTouchTracking(ev);
                 break;
