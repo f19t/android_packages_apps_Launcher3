@@ -1044,6 +1044,7 @@ public abstract class RecentsView<
         mActionsView.updateHiddenFlags(HIDDEN_NO_TASKS, !hasTaskViews());
         // Update flags for 1p/3p launchers
         mActionsView.updateFor3pLauncher(mIs3PLauncher);
+        mActionsView.setClearAllClickListener(this::dismissAllTasks);
 
         // RecentsViewContainer provided dependencies.
         mSplitSelectStateController = splitController;
@@ -1196,7 +1197,12 @@ public abstract class RecentsView<
         if (mAddDesktopButton != null && child instanceof AddDesktopButton) {
             mAddDesktopButton.setContentAlpha(mContentAlpha);
         } else if (child instanceof ClearAllButton) {
-            mClearAllButton.setContentAlpha(mContentAlpha);
+            if (ExtRecentsAppearance.shouldHideSideClearAll(this)) {
+                mClearAllButton.setContentAlpha(0f);
+                mClearAllButton.setVisibility(View.GONE);
+            } else {
+                mClearAllButton.setContentAlpha(mContentAlpha);
+            }
         } else {
             child.setAlpha(mContentAlpha);
         }
@@ -2385,10 +2391,16 @@ public abstract class RecentsView<
             return;
         }
         int scroll = getPagedOrientationHandler().getPrimaryScroll(this);
-        mClearAllButton.onRecentsViewScroll(scroll, mOverviewGridEnabled);
+        if (ExtRecentsAppearance.shouldHideSideClearAll(this)) {
+            mClearAllButton.setVisibility(View.GONE);
+            mActionsView.getIndexScrollAlpha().updateValue(1f);
+        } else {
+            mClearAllButton.setVisibility(View.VISIBLE);
+            mClearAllButton.onRecentsViewScroll(scroll, mOverviewGridEnabled);
 
-        // Clear all button alpha was set by the previous line.
-        mActionsView.getIndexScrollAlpha().updateValue(1 - mClearAllButton.getScrollAlpha());
+            // Clear all button alpha was set by the previous line.
+            mActionsView.getIndexScrollAlpha().updateValue(1 - mClearAllButton.getScrollAlpha());
+        }
         ExtRecentsStack.apply(this);
     }
 

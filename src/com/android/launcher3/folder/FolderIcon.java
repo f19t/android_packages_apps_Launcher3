@@ -265,6 +265,9 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
     }
 
     public void getPreviewBounds(Rect outBounds) {
+        if (ExtLargeFolder.getPreviewBounds(this, outBounds)) {
+            return;
+        }
         mPreviewItemManager.recomputePreviewDrawingParams();
         mBackground.getBounds(outBounds);
         // The preview items go outside of the bounds of the background.
@@ -620,6 +623,11 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
 
         if (!mBackgroundIsVisible) return;
 
+        if (ExtLargeFolder.draw(this, canvas)) {
+            drawDot(canvas);
+            return;
+        }
+
         mPreviewItemManager.recomputePreviewDrawingParams();
 
         if (!mBackground.drawingDelegated()) {
@@ -727,7 +735,14 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
     }
 
     @Override
+    protected void onSizeChanged(int w, int h, int oldw, int oldh) {
+        super.onSizeChanged(w, h, oldw, oldh);
+        ExtLargeFolder.syncLayout(this);
+    }
+
+    @Override
     public boolean onTouchEvent(MotionEvent event) {
+        ExtLargeFolder.recordTouch(this, event);
         return onDelegateTouchEvent(event);
     }
 

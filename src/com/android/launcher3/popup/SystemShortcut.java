@@ -39,7 +39,11 @@ import com.android.launcher3.Utilities;
 import com.android.launcher3.accessibility.LauncherAccessibilityDelegate;
 import com.android.launcher3.allapps.PrivateProfileManager;
 import com.android.launcher3.dagger.LauncherComponentProvider;
+import com.android.launcher3.ext.ExtLauncherConfig;
+import com.android.launcher3.folder.ExtLargeFolder;
+import com.android.launcher3.folder.FolderIcon;
 import com.android.launcher3.logging.StatsLogManager;
+import com.android.launcher3.model.data.FolderInfo;
 import com.android.launcher3.model.data.ItemInfo;
 import com.android.launcher3.model.data.ItemInfoWithIcon;
 import com.android.launcher3.model.data.WorkspaceItemInfo;
@@ -632,4 +636,34 @@ public abstract class SystemShortcut<T extends ActivityContext> extends ItemInfo
                 // Don't show the shortcut for items without an icon or that don't support App Lock.
                 return null;
             };
+
+    public static final Factory<ActivityContext> TOGGLE_LARGE_FOLDER =
+            (context, itemInfo, originalView) -> {
+                if (!(itemInfo instanceof FolderInfo)
+                        || !(originalView instanceof FolderIcon)
+                        || itemInfo.container != LauncherSettings.Favorites.CONTAINER_DESKTOP
+                        || !Utilities.isWorkspaceEditAllowed(context.asContext())
+                        || !ExtLauncherConfig.isLauncherStyleEnabled(context.asContext())) {
+                    return null;
+                }
+                return new ToggleLargeFolder<>(context, itemInfo, originalView);
+            };
+
+    public static class ToggleLargeFolder<T extends ActivityContext> extends SystemShortcut<T> {
+
+        public ToggleLargeFolder(T target, ItemInfo itemInfo, @NonNull View originalView) {
+            super(R.drawable.ic_ext_large_folder,
+                    (itemInfo.spanX == 2 && itemInfo.spanY == 2)
+                            ? R.string.ext_toggle_normal_folder
+                            : R.string.ext_toggle_large_folder,
+                    target, itemInfo, originalView, false);
+        }
+
+        @Override
+        public void onClick(View view) {
+            if (mOriginalView instanceof FolderIcon folderIcon) {
+                ExtLargeFolder.toggle(mTarget, folderIcon);
+            }
+        }
+    }
 }

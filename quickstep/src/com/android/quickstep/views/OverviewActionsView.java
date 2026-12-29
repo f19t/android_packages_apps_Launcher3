@@ -27,6 +27,7 @@ import android.view.View;
 import android.view.View.OnClickListener;
 import android.widget.Button;
 import android.widget.FrameLayout;
+import android.widget.ImageButton;
 import android.widget.LinearLayout;
 
 import androidx.annotation.IntDef;
@@ -37,6 +38,7 @@ import com.android.launcher3.Insettable;
 import com.android.launcher3.R;
 import com.android.launcher3.anim.AnimatedFloat;
 import com.android.launcher3.display.DisplayController;
+import com.android.launcher3.ext.ExtLauncherConfig;
 import com.android.launcher3.util.MultiValueAlpha;
 import com.android.launcher3.util.NavigationMode;
 import com.android.quickstep.TaskOverlayFactory.OverlayUICallbacks;
@@ -144,7 +146,9 @@ public class OverviewActionsView<T extends OverlayUICallbacks> extends FrameLayo
 
     /** Container for the action buttons below a focused, non-split Overview tile. */
     protected LinearLayout mActionButtons;
+    private View mScreenshotButton;
     private Button mSplitButton;
+    private ImageButton mClearAllButton;
     /**
      * The "save app pair" button. Currently this is the only button that is not contained in
      * mActionButtons, since it is the sole button that appears for a grouped task.
@@ -209,11 +213,23 @@ public class OverviewActionsView<T extends OverlayUICallbacks> extends FrameLayo
         // The screenshot button is implemented as a Button in launcher3 and NexusLauncher, but is
         // an ImageButton in go launcher (does not share a common class with Button). Take care when
         // casting this.
-        View screenshotButton = findViewById(R.id.action_screenshot);
-        screenshotButton.setOnClickListener(this);
+        mScreenshotButton = findViewById(R.id.action_screenshot);
+        mScreenshotButton.setOnClickListener(this);
         mSplitButton = findViewById(R.id.action_split);
         mSplitButton.setOnClickListener(this);
+        mClearAllButton = findViewById(R.id.action_clear_all);
         mSaveAppPairButton.setOnClickListener(this);
+        ExtRecentsAppearance.applyActionsBar(
+                mActionButtons, mScreenshotButton, mSplitButton, mClearAllButton);
+    }
+
+    /**
+     * Set listener for the bottom clear-all button used when {@code ext_launcher_style} is on.
+     */
+    public void setClearAllClickListener(@Nullable OnClickListener listener) {
+        if (mClearAllButton != null) {
+            mClearAllButton.setOnClickListener(listener);
+        }
     }
 
     /**
@@ -302,9 +318,10 @@ public class OverviewActionsView<T extends OverlayUICallbacks> extends FrameLayo
     private void updateForIsTablet() {
         assert mDp != null;
         // Update flags to see if split button should be hidden.
-        updateSplitButtonHiddenFlags(FLAG_SMALL_SCREEN_HIDE_SPLIT,
-                !mDp.getDeviceProperties().isLargeScreen() ||
-                getContext().getSystemService(ActivityManager.class).isLowRamDevice());
+        boolean hideSplit = (!mDp.getDeviceProperties().isLargeScreen()
+                && !ExtLauncherConfig.isLauncherStyleEnabled(getContext()))
+                || getContext().getSystemService(ActivityManager.class).isLowRamDevice();
+        updateSplitButtonHiddenFlags(FLAG_SMALL_SCREEN_HIDE_SPLIT, hideSplit);
         updateActionButtonsVisibility();
     }
 
@@ -417,6 +434,10 @@ public class OverviewActionsView<T extends OverlayUICallbacks> extends FrameLayo
             return 0;
         }
 
+        if (ExtLauncherConfig.isLauncherStyleEnabled(getContext())) {
+            return ExtRecentsAppearance.getBottomMarginPx(getContext(), mInsets.bottom);
+        }
+
         if (mDp.getDeviceProperties().isLargeScreen()) {
             int modalTaskbarHeight = mDp.getTaskbarProfile().isTransientTaskbar()
                     ? mDp.getTaskbarProfile().getStashedTaskbarHeight()
@@ -452,5 +473,7 @@ public class OverviewActionsView<T extends OverlayUICallbacks> extends FrameLayo
                 : R.drawable.ic_save_app_pair_up_down;
         mSaveAppPairButton.setCompoundDrawablesRelativeWithIntrinsicBounds(
                 appPairIconRes, 0, 0, 0);
+        ExtRecentsAppearance.applyActionsBar(
+                mActionButtons, mScreenshotButton, mSplitButton, mClearAllButton);
     }
 }

@@ -58,6 +58,10 @@ public class FolderGridOrganizer {
      * Creates a FolderGridOrganizer for the given DeviceProfile
      */
     public static FolderGridOrganizer createFolderGridOrganizer(DeviceProfile profile) {
+        FolderGridOrganizer styled = ExtFolderAppearance.createOrganizerIfStyled(profile);
+        if (styled != null) {
+            return styled;
+        }
         return new FolderGridOrganizer(
                 profile.getFolderProfile().getNumColumns(),
                 profile.getFolderProfile().getNumRows()

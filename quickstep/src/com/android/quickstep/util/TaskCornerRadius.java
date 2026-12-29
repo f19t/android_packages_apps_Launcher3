@@ -21,11 +21,17 @@ import android.content.Context;
 import android.content.res.Resources;
 
 import com.android.launcher3.R;
+import com.android.launcher3.ext.ExtLauncherConfig;
 import com.android.launcher3.util.Themes;
 
 public class TaskCornerRadius {
 
+    private static final float EXT_TASK_CORNER_RADIUS_DP = 28f;
+
     public static float get(Context context) {
+        if (ExtLauncherConfig.isLauncherStyleEnabled(context)) {
+            return EXT_TASK_CORNER_RADIUS_DP * context.getResources().getDisplayMetrics().density;
+        }
         Resources resources = context.getResources();
         if (!supportsRoundedCornersOnWindows(resources)) {
             return resources.getDimension(R.dimen.task_corner_radius_small);

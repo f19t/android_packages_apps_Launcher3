@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ext_toggle_large_folder">切换为大文件夹</string>
+    <string name="ext_toggle_normal_folder">切换为普通文件夹</string>
+    <string name="ext_large_folder_no_space">当前桌面没有足够的 2×2 空位</string>
+    <string name="ext_recents_clear_all">全部清除</string>
+</resources>
