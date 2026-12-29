@@ -213,6 +213,13 @@ public class OverviewActionsView<T extends OverlayUICallbacks> extends FrameLayo
         screenshotButton.setOnClickListener(this);
         mSplitButton = findViewById(R.id.action_split);
         mSplitButton.setOnClickListener(this);
+        View freeformButton = findViewById(R.id.action_ext_freeform);
+        if (freeformButton != null) {
+            freeformButton.setOnClickListener(this);
+            freeformButton.setVisibility(
+                    com.android.launcher3.ext.ExtFreeformLauncher.isEnabled(getContext())
+                            ? View.VISIBLE : View.GONE);
+        }
         mSaveAppPairButton.setOnClickListener(this);
     }
 
@@ -235,6 +242,8 @@ public class OverviewActionsView<T extends OverlayUICallbacks> extends FrameLayo
             mCallbacks.onScreenshot();
         } else if (id == R.id.action_split) {
             mCallbacks.onSplit();
+        } else if (id == R.id.action_ext_freeform) {
+            mCallbacks.onFreeform();
         } else if (id == R.id.action_save_app_pair) {
             mCallbacks.onSaveAppPair();
         }

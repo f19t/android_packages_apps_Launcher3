@@ -400,6 +400,13 @@ public class TaskOverlayFactory {
             public void onSaveAppPair() {
                 endLiveTileMode(TaskOverlay.this::saveAppPair);
             }
+
+            @Override
+            public void onFreeform() {
+                endLiveTileMode(() ->
+                        com.android.launcher3.ext.ExtFreeformLauncher.openTaskInFreeform(
+                                mApplicationContext, mTask.key.id));
+            }
         }
     }
 
@@ -416,5 +423,8 @@ public class TaskOverlayFactory {
 
         /** User wants to save an app pair with current group of apps. */
         void onSaveAppPair();
+
+        /** 以自研小窗模式打开当前任务（仅 ext_freeform 开启时展示按钮）。 */
+        default void onFreeform() {}
     }
 }
