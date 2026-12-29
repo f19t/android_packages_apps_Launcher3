@@ -1,0 +1,132 @@
+/*
+ * Copyright (C) 2026 f19t
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.android.quickstep.views
+
+import android.content.Context
+import android.content.res.ColorStateList
+import android.content.res.Configuration
+import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
+import android.view.View
+import android.view.ViewGroup
+import android.widget.Button
+import android.widget.ImageButton
+import android.widget.LinearLayout
+import com.android.launcher3.ext.ExtLauncherConfig
+import kotlin.math.max
+
+/**
+ * 最近任务底部操作栏外观（受 `ext_launcher_style` 开关控制）：
+ * - 居中显示「分屏」胶囊按钮 + 48dp 圆形「全部清除」按钮（小窗未完成前不显示）
+ * - 距屏幕底部 40dp，按钮高 48dp，间距 12dp
+ * - 半透明卡片底色（浅色 rgba(255,255,255,0.78) / 深色 rgba(44,48,56,0.80)）
+ * - 开启时隐藏原生右侧「全部清除」与底部截图按钮；关闭时完整恢复原生
+ */
+object ExtRecentsAppearance {
+    private const val BAR_HEIGHT_DP = 48f
+    private const val BAR_BOTTOM_MARGIN_DP = 40f
+    private const val NAV_CLEARANCE_DP = 8f
+    private const val GAP_DP = 12f
+    private const val HORIZ_PAD_DP = 20f
+
+    private val LIGHT_CARD = Color.argb(199, 255, 255, 255)
+    private val DARK_CARD = Color.argb(204, 44, 48, 56)
+    private val LIGHT_TEXT = Color.rgb(21, 23, 27)
+    private val DARK_TEXT = Color.rgb(241, 242, 245)
+
+    @JvmStatic
+    fun getBottomMarginPx(context: Context, bottomInsetPx: Int): Int {
+        val density = context.resources.displayMetrics.density
+        return max(
+            (BAR_BOTTOM_MARGIN_DP * density).toInt(),
+            bottomInsetPx + (NAV_CLEARANCE_DP * density).toInt(),
+        )
+    }
+
+    @JvmStatic
+    fun applyActionsBar(
+        actionButtons: LinearLayout,
+        screenshotButton: View?,
+        splitButton: Button?,
+        clearAllButton: ImageButton?,
+    ) {
+        val ctx = actionButtons.context
+        val enabled = ExtLauncherConfig.isLauncherStyleEnabled(ctx)
+        if (!enabled) {
+            screenshotButton?.visibility = View.VISIBLE
+            clearAllButton?.visibility = View.GONE
+            return
+        }
+
+        val density = ctx.resources.displayMetrics.density
+        val isNight =
+            (ctx.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+                Configuration.UI_MODE_NIGHT_YES
+        val cardColor = if (isNight) DARK_CARD else LIGHT_CARD
+        val textColor = if (isNight) DARK_TEXT else LIGHT_TEXT
+        val heightPx = (BAR_HEIGHT_DP * density).toInt()
+        val gapPx = (GAP_DP * density).toInt()
+        val padH = (HORIZ_PAD_DP * density).toInt()
+
+        val barLp = actionButtons.layoutParams
+        if (barLp is ViewGroup.MarginLayoutParams) {
+            barLp.height = heightPx
+            actionButtons.layoutParams = barLp
+        }
+
+        screenshotButton?.visibility = View.GONE
+
+        splitButton?.apply {
+            minHeight = heightPx
+            layoutParams =
+                (layoutParams as? ViewGroup.MarginLayoutParams)?.apply {
+                    height = heightPx
+                    marginStart = 0
+                } ?: layoutParams
+            setPaddingRelative(padH, 0, padH, 0)
+            setTextColor(textColor)
+            compoundDrawableTintList = ColorStateList.valueOf(textColor)
+            background =
+                GradientDrawable().apply {
+                    shape = GradientDrawable.RECTANGLE
+                    cornerRadius = heightPx / 2f
+                    setColor(cardColor)
+                }
+        }
+
+        clearAllButton?.apply {
+            visibility = View.VISIBLE
+            layoutParams =
+                (layoutParams as? ViewGroup.MarginLayoutParams)?.apply {
+                    width = heightPx
+                    height = heightPx
+                    marginStart = gapPx
+                } ?: layoutParams
+            imageTintList = ColorStateList.valueOf(textColor)
+            background =
+                GradientDrawable().apply {
+                    shape = GradientDrawable.OVAL
+                    setColor(cardColor)
+                }
+        }
+    }
+
+    @JvmStatic
+    fun shouldHideSideClearAll(recentsView: View): Boolean {
+        return ExtLauncherConfig.isLauncherStyleEnabled(recentsView.context)
+    }
+}

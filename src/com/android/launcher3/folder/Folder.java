@@ -359,6 +359,7 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
                 v -> mContent.snapToPage(mContent.getCurrentPage() + 1));
         mLeftArrow.setOnClickListener(
                 v -> mContent.snapToPage(mContent.getCurrentPage() - 1));
+        ExtFolderAppearance.apply(this, mContent, mFolderName);
     }
 
     /**

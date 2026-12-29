@@ -4,4 +4,5 @@
     <bool name="config_ext_recents_stack">true</bool>
     <bool name="config_ext_folder_anim">true</bool>
     <bool name="config_ext_quick_switch">true</bool>
+    <bool name="config_ext_launcher_style">true</bool>
 </resources>

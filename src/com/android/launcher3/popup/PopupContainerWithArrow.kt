@@ -139,12 +139,17 @@ private constructor(
         if (systemShortcuts.isEmpty()) {
             return
         }
-        containerWidth = resources.getDimensionPixelSize(R.dimen.bg_popup_item_width)
+        containerWidth =
+            ExtPopupAppearance.getContainerWidthPx(
+                this,
+                resources.getDimensionPixelSize(R.dimen.bg_popup_item_width),
+            )
         addSystemShortcuts(
             systemShortcuts,
             R.layout.system_shortcut_rows_container,
             R.layout.system_shortcut,
         )
+        ExtPopupAppearance.apply(this)
         show()
     }
 
@@ -172,7 +177,11 @@ private constructor(
         deepShortcutCount: Int,
         systemShortcuts: List<SystemShortcut<*>>,
     ) {
-        containerWidth = resources.getDimensionPixelSize(R.dimen.bg_popup_item_width)
+        containerWidth =
+            ExtPopupAppearance.getContainerWidthPx(
+                this,
+                resources.getDimensionPixelSize(R.dimen.bg_popup_item_width),
+            )
 
         if (deepShortcutCount > 0) {
             addAllShortcuts(deepShortcutCount, systemShortcuts)
@@ -183,6 +192,7 @@ private constructor(
                 R.layout.system_shortcut,
             )
         }
+        ExtPopupAppearance.apply(this)
         show()
         loadAppShortcuts(itemInfo)
     }

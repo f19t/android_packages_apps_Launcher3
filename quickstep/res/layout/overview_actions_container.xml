@@ -45,6 +45,16 @@
             android:text="@string/action_split"
             android:visibility="gone" />
 
+        <ImageButton
+            android:id="@+id/action_clear_all"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:layout_marginStart="12dp"
+            android:contentDescription="@string/ext_recents_clear_all"
+            android:scaleType="centerInside"
+            android:src="@drawable/ic_ext_clear_all"
+            android:visibility="gone" />
+
     </LinearLayout>
 
     <!-- Currently, the only "group action button" is this save app pair button. If more are added,

@@ -37,6 +37,7 @@ object ExtLauncherConfig {
     private const val KEY_FOLDER_ANIM = "ext_folder_anim"
     private const val KEY_QUICK_SWITCH = "ext_quick_switch"
     private const val KEY_UNLOCK_ANIM = "ext_unlock_animation"
+    private const val KEY_LAUNCHER_STYLE = "ext_launcher_style"
 
     @Volatile private var initialized = false
     @Volatile private var appContext: Context? = null
@@ -46,6 +47,7 @@ object ExtLauncherConfig {
     @Volatile private var folderAnimEnabled = false
     @Volatile private var quickSwitchEnabled = false
     @Volatile private var unlockAnimEnabled = false
+    @Volatile private var launcherStyleEnabled = false
 
     private val unlockAnimListeners = CopyOnWriteArrayList<Runnable>()
 
@@ -62,6 +64,7 @@ object ExtLauncherConfig {
                 ctx.resources.getBoolean(R.bool.config_ext_recents_stack)
                 ctx.resources.getBoolean(R.bool.config_ext_folder_anim)
                 ctx.resources.getBoolean(R.bool.config_ext_quick_switch)
+                ctx.resources.getBoolean(R.bool.config_ext_launcher_style)
             } catch (_: Throwable) {
                 // 忽略资源读取异常。
             }
@@ -90,6 +93,7 @@ object ExtLauncherConfig {
                             KEY_FOLDER_ANIM,
                             KEY_QUICK_SWITCH,
                             KEY_UNLOCK_ANIM,
+                            KEY_LAUNCHER_STYLE,
                         )) {
                         resolver.registerContentObserver(
                             Settings.Secure.getUriFor(key),
@@ -119,12 +123,15 @@ object ExtLauncherConfig {
                 master && Settings.Secure.getInt(resolver, KEY_QUICK_SWITCH, 0) == 1
             unlockAnimEnabled =
                 master && Settings.Secure.getInt(resolver, KEY_UNLOCK_ANIM, 0) == 1
+            launcherStyleEnabled =
+                master && Settings.Secure.getInt(resolver, KEY_LAUNCHER_STYLE, 0) == 1
         } catch (_: Throwable) {
             openAnimEnabled = false
             recentsStackEnabled = false
             folderAnimEnabled = false
             quickSwitchEnabled = false
             unlockAnimEnabled = false
+            launcherStyleEnabled = false
         }
     }
 
@@ -171,6 +178,15 @@ object ExtLauncherConfig {
     fun isUnlockAnimEnabled(context: Context): Boolean {
         init(context)
         return unlockAnimEnabled
+    }
+
+    @JvmStatic
+    fun isLauncherStyleEnabled(): Boolean = launcherStyleEnabled
+
+    @JvmStatic
+    fun isLauncherStyleEnabled(context: Context): Boolean {
+        init(context)
+        return launcherStyleEnabled
     }
 
     @JvmStatic

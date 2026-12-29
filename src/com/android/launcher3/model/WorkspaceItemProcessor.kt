@@ -39,6 +39,7 @@ import com.android.launcher3.LauncherSettings.Favorites.TABLE_NAME
 import com.android.launcher3.LauncherSettings.Favorites._ID
 import com.android.launcher3.automation.AutomationRepository
 import com.android.launcher3.backuprestore.LauncherRestoreEventLogger.RestoreError
+import com.android.launcher3.ext.ExtLauncherConfig
 import com.android.launcher3.folder.Folder
 import com.android.launcher3.folder.FolderGridOrganizer.createFolderGridOrganizer
 import com.android.launcher3.homescreenfiles.HomeScreenFile
@@ -491,8 +492,18 @@ class WorkspaceItemProcessor(
         c.applyCommonProperties(collection)
         // Do not trim the folder label, as is was set by the user.
         collection.title = c.title
-        collection.spanX = 1
-        collection.spanY = 1
+        if (collection is FolderInfo &&
+            c.container == Favorites.CONTAINER_DESKTOP &&
+            c.spanX == 2 &&
+            c.spanY == 2 &&
+            ExtLauncherConfig.isLauncherStyleEnabled(context)
+        ) {
+            collection.spanX = 2
+            collection.spanY = 2
+        } else {
+            collection.spanX = 1
+            collection.spanY = 1
+        }
         if (collection is FolderInfo) {
             collection.options = c.options
         } else {
