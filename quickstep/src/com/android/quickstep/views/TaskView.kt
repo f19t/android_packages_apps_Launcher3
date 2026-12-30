@@ -512,6 +512,12 @@ constructor(
         getTaskIcons().forEach { (icon, _) -> icon.alpha = alpha }
     }
 
+    fun setExtStackDim(amount: Float, tintColor: Int) {
+        if (modalness == 0f) {
+            setColorTint(amount, tintColor)
+        }
+    }
+
     private val taskViewAlpha = MultiValueAlpha(this, Alpha.entries.size)
     protected var stableAlpha by MultiPropertyDelegate(taskViewAlpha, Alpha.Stable)
     var attachAlpha by MultiPropertyDelegate(taskViewAlpha, Alpha.Attach)

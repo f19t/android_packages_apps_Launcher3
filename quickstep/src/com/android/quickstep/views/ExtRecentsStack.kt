@@ -96,9 +96,7 @@ object ExtRecentsStack {
                 } else {
                     (1f - min(1f, absD)) * 2f * overviewWeight
                 }
-            if (child.modalness == 0f) {
-                child.setColorTint(finalDim, Color.BLACK)
-            }
+            child.setExtStackDim(finalDim, Color.BLACK)
             val headerAlpha =
                 if (d > 0f) {
                     val target = max(0f, 1f - max(0f, d - 1f) * 3f)
@@ -119,9 +117,7 @@ object ExtRecentsStack {
             child.extStackScale = 1f
             child.translationZ = 0f
             child.setExtStackHeaderAlpha(1f)
-            if (child.modalness == 0f) {
-                child.setColorTint(0f, Color.BLACK)
-            }
+            child.setExtStackDim(0f, Color.BLACK)
             child.extStackApplied = false
         }
     }
