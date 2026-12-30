@@ -145,6 +145,7 @@ public class OverviewActionsView<T extends OverlayUICallbacks> extends FrameLayo
     /** Container for the action buttons below a focused, non-split Overview tile. */
     protected LinearLayout mActionButtons;
     private Button mSplitButton;
+    private View mFreeformButton;
     /**
      * The "save app pair" button. Currently this is the only button that is not contained in
      * mActionButtons, since it is the sole button that appears for a grouped task.
@@ -213,14 +214,26 @@ public class OverviewActionsView<T extends OverlayUICallbacks> extends FrameLayo
         screenshotButton.setOnClickListener(this);
         mSplitButton = findViewById(R.id.action_split);
         mSplitButton.setOnClickListener(this);
-        View freeformButton = findViewById(R.id.action_ext_freeform);
-        if (freeformButton != null) {
-            freeformButton.setOnClickListener(this);
-            freeformButton.setVisibility(
+        mFreeformButton = findViewById(R.id.action_ext_freeform);
+        if (mFreeformButton != null) {
+            mFreeformButton.setOnClickListener(this);
+            updateExtFreeformButton();
+        }
+        mSaveAppPairButton.setOnClickListener(this);
+    }
+
+    @Override
+    protected void onAttachedToWindow() {
+        super.onAttachedToWindow();
+        updateExtFreeformButton();
+    }
+
+    private void updateExtFreeformButton() {
+        if (mFreeformButton != null) {
+            mFreeformButton.setVisibility(
                     com.android.launcher3.ext.ExtFreeformLauncher.isEnabled(getContext())
                             ? View.VISIBLE : View.GONE);
         }
-        mSaveAppPairButton.setOnClickListener(this);
     }
 
     /**
@@ -270,6 +283,7 @@ public class OverviewActionsView<T extends OverlayUICallbacks> extends FrameLayo
         }
         boolean isHidden = mHiddenFlags != 0;
         mAlphaProperties[INDEX_HIDDEN_FLAGS_ALPHA].updateValue(isHidden ? 0 : 1);
+        updateExtFreeformButton();
     }
 
     /**
