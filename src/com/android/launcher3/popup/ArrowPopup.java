@@ -53,6 +53,7 @@ import com.android.launcher3.InsettableFrameLayout;
 import com.android.launcher3.R;
 import com.android.launcher3.Utilities;
 import com.android.launcher3.dragndrop.DragLayer;
+import com.android.launcher3.ext.ExtLauncherConfig;
 import com.android.launcher3.shortcuts.DeepShortcutView;
 import com.android.launcher3.util.RunnableList;
 import com.android.launcher3.util.Themes;
@@ -225,6 +226,11 @@ public abstract class ArrowPopup<T extends ActivityContext> extends AbstractFloa
      *                        Otherwise, we will use this color for all child views.
      */
     protected void assignMarginsAndBackgrounds(ViewGroup viewGroup, int backgroundColor) {
+        if (ExtLauncherConfig.isLauncherStyleEnabled(getContext())) {
+            mArrowColor = ExtPopupAppearance.getBackgroundColor(getContext());
+            measure(MeasureSpec.UNSPECIFIED, MeasureSpec.UNSPECIFIED);
+            return;
+        }
         int[] colors = null;
         if (backgroundColor == Color.TRANSPARENT) {
             // Lazily get the colors so they match the current wallpaper colors.
@@ -366,6 +372,9 @@ public abstract class ArrowPopup<T extends ActivityContext> extends AbstractFloa
     }
 
     protected void updateArrowColor() {
+        if (ExtLauncherConfig.isLauncherStyleEnabled(getContext())) {
+            mArrowColor = ExtPopupAppearance.getBackgroundColor(getContext());
+        }
         if (!Gravity.isVertical(mGravity)) {
             mArrow.setBackground(new RoundedArrowDrawable(
                     mArrowWidth, mArrowHeight, mArrowPointRadius,

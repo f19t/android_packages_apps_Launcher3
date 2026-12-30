@@ -20,6 +20,7 @@ import android.content.Context
 import android.content.res.ColorStateList
 import android.content.res.Configuration
 import android.graphics.Color
+import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.view.View
 import android.view.ViewGroup
@@ -27,6 +28,7 @@ import android.widget.Button
 import android.widget.ImageButton
 import android.widget.LinearLayout
 import com.android.launcher3.ext.ExtLauncherConfig
+import java.util.WeakHashMap
 import kotlin.math.max
 
 /**
@@ -48,6 +50,22 @@ object ExtRecentsAppearance {
     private val LIGHT_TEXT = Color.rgb(21, 23, 27)
     private val DARK_TEXT = Color.rgb(241, 242, 245)
 
+    private data class SplitOriginalState(
+        val background: Drawable?,
+        val textColors: ColorStateList?,
+        val compoundDrawableTintList: ColorStateList?,
+        val paddingStart: Int,
+        val paddingTop: Int,
+        val paddingEnd: Int,
+        val paddingBottom: Int,
+        val minHeight: Int,
+        val lpHeight: Int?,
+        val marginStart: Int?,
+    )
+
+    private val origBarHeights = WeakHashMap<LinearLayout, Int>()
+    private val origSplitStates = WeakHashMap<Button, SplitOriginalState>()
+
     @JvmStatic
     fun getBottomMarginPx(context: Context, bottomInsetPx: Int): Int {
         val density = context.resources.displayMetrics.density
@@ -67,6 +85,35 @@ object ExtRecentsAppearance {
         val ctx = actionButtons.context
         val enabled = ExtLauncherConfig.isLauncherStyleEnabled(ctx)
         if (!enabled) {
+            origBarHeights[actionButtons]?.let { origHeight ->
+                val barLp = actionButtons.layoutParams
+                if (barLp is ViewGroup.MarginLayoutParams && barLp.height != origHeight) {
+                    barLp.height = origHeight
+                    actionButtons.layoutParams = barLp
+                }
+            }
+            splitButton?.let { btn ->
+                origSplitStates[btn]?.let { orig ->
+                    btn.background = orig.background
+                    if (orig.textColors != null) {
+                        btn.setTextColor(orig.textColors)
+                    }
+                    btn.compoundDrawableTintList = orig.compoundDrawableTintList
+                    btn.setPaddingRelative(
+                        orig.paddingStart,
+                        orig.paddingTop,
+                        orig.paddingEnd,
+                        orig.paddingBottom,
+                    )
+                    btn.minHeight = orig.minHeight
+                    val lp = btn.layoutParams as? ViewGroup.MarginLayoutParams
+                    if (lp != null) {
+                        if (orig.lpHeight != null) lp.height = orig.lpHeight
+                        if (orig.marginStart != null) lp.marginStart = orig.marginStart
+                        btn.layoutParams = lp
+                    }
+                }
+            }
             screenshotButton?.visibility = View.VISIBLE
             clearAllButton?.visibility = View.GONE
             return
@@ -84,6 +131,9 @@ object ExtRecentsAppearance {
 
         val barLp = actionButtons.layoutParams
         if (barLp is ViewGroup.MarginLayoutParams) {
+            if (!origBarHeights.containsKey(actionButtons)) {
+                origBarHeights[actionButtons] = barLp.height
+            }
             barLp.height = heightPx
             actionButtons.layoutParams = barLp
         }
@@ -91,6 +141,22 @@ object ExtRecentsAppearance {
         screenshotButton?.visibility = View.GONE
 
         splitButton?.apply {
+            if (!origSplitStates.containsKey(this)) {
+                val lp = layoutParams as? ViewGroup.MarginLayoutParams
+                origSplitStates[this] =
+                    SplitOriginalState(
+                        background = background,
+                        textColors = textColors,
+                        compoundDrawableTintList = compoundDrawableTintList,
+                        paddingStart = paddingStart,
+                        paddingTop = paddingTop,
+                        paddingEnd = paddingEnd,
+                        paddingBottom = paddingBottom,
+                        minHeight = minHeight,
+                        lpHeight = lp?.height,
+                        marginStart = lp?.marginStart,
+                    )
+            }
             minHeight = heightPx
             layoutParams =
                 (layoutParams as? ViewGroup.MarginLayoutParams)?.apply {
