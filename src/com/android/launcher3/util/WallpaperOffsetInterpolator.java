@@ -47,12 +47,16 @@ public class WallpaperOffsetInterpolator {
     private int mNumScreens;
 
     public WallpaperOffsetInterpolator(Workspace<?> workspace) {
-        mContext = workspace.getContext();
+        Context appContext = workspace.getContext().getApplicationContext();
+        if (appContext == null) {
+            appContext = workspace.getContext();
+        }
+        mContext = appContext;
         mWorkspace = workspace;
         mWallpaperChangeReceiver = new SimpleBroadcastReceiver(
-                workspace.getContext(), UI_HELPER_EXECUTOR, i -> onWallpaperChanged());
+                appContext, UI_HELPER_EXECUTOR, i -> onWallpaperChanged());
         mIsRtl = Utilities.isRtl(workspace.getResources());
-        mHandler = new OffsetHandler(workspace.getContext());
+        mHandler = new OffsetHandler(appContext);
     }
 
     /**
