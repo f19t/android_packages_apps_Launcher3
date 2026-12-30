@@ -1306,10 +1306,10 @@ public class QuickstepTransitionManager implements OnDeviceProfileChangeListener
 
             final FloatProp mNavFadeOut = new FloatProp(1f, 0f, clampToDuration(
                     NAV_FADE_OUT_INTERPOLATOR, 0, ANIMATION_NAV_FADE_OUT_DURATION,
-                    APP_LAUNCH_DURATION));
+                    launchDuration));
             final FloatProp mNavFadeIn = new FloatProp(0f, 1f, clampToDuration(
-                    NAV_FADE_IN_INTERPOLATOR, ANIMATION_DELAY_NAV_FADE_IN,
-                    ANIMATION_NAV_FADE_IN_DURATION, APP_LAUNCH_DURATION));
+                    NAV_FADE_IN_INTERPOLATOR, navFadeInDelay,
+                    ANIMATION_NAV_FADE_IN_DURATION, launchDuration));
 
             @Override
             public void onUpdate(float percent, boolean initOnly) {
