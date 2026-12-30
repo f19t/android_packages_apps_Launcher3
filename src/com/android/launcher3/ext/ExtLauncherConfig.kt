@@ -50,6 +50,7 @@ object ExtLauncherConfig {
     @Volatile private var launcherStyleEnabled = false
 
     private val unlockAnimListeners = CopyOnWriteArrayList<Runnable>()
+    private val launcherStyleListeners = CopyOnWriteArrayList<Runnable>()
 
     @JvmStatic
     fun init(context: Context) {
@@ -77,9 +78,15 @@ object ExtLauncherConfig {
                         object : ContentObserver(Handler(mainLooper)) {
                             override fun onChange(selfChange: Boolean) {
                                 val prevUnlock = unlockAnimEnabled
+                                val prevLauncherStyle = launcherStyleEnabled
                                 updateAll(ctx)
                                 if (prevUnlock != unlockAnimEnabled) {
                                     for (listener in unlockAnimListeners) {
+                                        listener.run()
+                                    }
+                                }
+                                if (prevLauncherStyle != launcherStyleEnabled) {
+                                    for (listener in launcherStyleListeners) {
                                         listener.run()
                                     }
                                 }
@@ -197,5 +204,15 @@ object ExtLauncherConfig {
     @JvmStatic
     fun removeUnlockAnimListener(listener: Runnable) {
         unlockAnimListeners.remove(listener)
+    }
+
+    @JvmStatic
+    fun addLauncherStyleListener(listener: Runnable) {
+        launcherStyleListeners.addIfAbsent(listener)
+    }
+
+    @JvmStatic
+    fun removeLauncherStyleListener(listener: Runnable) {
+        launcherStyleListeners.remove(listener)
     }
 }

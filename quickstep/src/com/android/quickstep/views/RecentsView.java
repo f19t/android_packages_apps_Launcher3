@@ -3403,6 +3403,9 @@ public abstract class RecentsView<
 
         boolean isCurrentDesktop = taskView instanceof DesktopTaskView;
         mActionsView.updateHiddenFlags(HIDDEN_DESKTOP, isCurrentDesktop);
+        if (mActionsView != null) {
+            mActionsView.refreshExtAppearance();
+        }
     }
 
     /**

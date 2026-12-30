@@ -172,6 +172,7 @@ public class OverviewActionsView<T extends OverlayUICallbacks> extends FrameLayo
     private final Rect mTaskSize = new Rect();
     private boolean mIsGroupedTask = false;
     private boolean mCanSaveAppPair = false;
+    private final Runnable mLauncherStyleListener = this::refreshExtAppearance;
 
     public OverviewActionsView(Context context) {
         this(context, null);
@@ -257,9 +258,35 @@ public class OverviewActionsView<T extends OverlayUICallbacks> extends FrameLayo
     }
 
     @Override
+    protected void onAttachedToWindow() {
+        super.onAttachedToWindow();
+        ExtLauncherConfig.addLauncherStyleListener(mLauncherStyleListener);
+        refreshExtAppearance();
+    }
+
+    @Override
+    protected void onDetachedFromWindow() {
+        ExtLauncherConfig.removeLauncherStyleListener(mLauncherStyleListener);
+        super.onDetachedFromWindow();
+    }
+
+    /**
+     * Re-applies {@code ext_launcher_style} appearance and restores native layout when disabled.
+     */
+    public void refreshExtAppearance() {
+        if (mDp != null) {
+            updateForIsTablet();
+            updateVerticalMargin(DisplayController.getNavigationMode(getContext()));
+        }
+        ExtRecentsAppearance.applyActionsBar(
+                mActionButtons, mScreenshotButton, mSplitButton, mClearAllButton);
+        requestLayout();
+    }
+
+    @Override
     protected void onConfigurationChanged(Configuration newConfig) {
         super.onConfigurationChanged(newConfig);
-        updateVerticalMargin(DisplayController.getNavigationMode(getContext()));
+        refreshExtAppearance();
     }
 
     @Override

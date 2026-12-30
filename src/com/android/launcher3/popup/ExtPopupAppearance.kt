@@ -16,6 +16,7 @@
 
 package com.android.launcher3.popup
 
+import android.content.Context
 import android.content.res.ColorStateList
 import android.content.res.Configuration
 import android.graphics.Color
@@ -58,6 +59,14 @@ object ExtPopupAppearance {
     private val DARK_DIVIDER = Color.argb(26, 255, 255, 255) // 0.10
 
     @JvmStatic
+    fun getBackgroundColor(context: Context): Int {
+        val isNight =
+            (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+                Configuration.UI_MODE_NIGHT_YES
+        return if (isNight) DARK_BG else LIGHT_BG
+    }
+
+    @JvmStatic
     fun getContainerWidthPx(container: View, defaultWidthPx: Int): Int {
         if (!ExtLauncherConfig.isLauncherStyleEnabled(container.context)) {
             return defaultWidthPx
@@ -74,6 +83,7 @@ object ExtPopupAppearance {
         val isNight =
             (ctx.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
                 Configuration.UI_MODE_NIGHT_YES
+        val widthPx = (WIDTH_DP * density).toInt()
 
         val pad = (PAD_DP * density).toInt()
         container.setPadding(pad, pad, pad, pad)
@@ -93,11 +103,21 @@ object ExtPopupAppearance {
         val textColor = if (isNight) DARK_TEXT else LIGHT_TEXT
         val dangerColor = if (isNight) DARK_DANGER else LIGHT_DANGER
 
-        // 统一每个分组容器的行样式
+        // 统一每个分组容器及直属 DeepShortcutView 的行样式
         val groups = ArrayList<ViewGroup>()
         for (i in 0 until container.childCount) {
             val child = container.getChildAt(i)
-            if (child is ViewGroup) {
+            if (child is DeepShortcutView) {
+                styleRow(
+                    child,
+                    widthPx,
+                    rowHeight,
+                    rowPadH,
+                    iconSize,
+                    textColor,
+                    dangerColor,
+                )
+            } else if (child is ViewGroup) {
                 child.background = null
                 child.elevation = 0f
                 groups.add(child)
@@ -106,6 +126,7 @@ object ExtPopupAppearance {
                     if (row is DeepShortcutView) {
                         styleRow(
                             row,
+                            widthPx,
                             rowHeight,
                             rowPadH,
                             iconSize,
@@ -131,6 +152,7 @@ object ExtPopupAppearance {
 
     private fun styleRow(
         row: DeepShortcutView,
+        rowWidth: Int,
         rowHeight: Int,
         rowPadH: Int,
         iconSize: Int,
@@ -140,6 +162,11 @@ object ExtPopupAppearance {
         row.minimumHeight = rowHeight
         row.background = null
         row.elevation = 0f
+        val rowLp = row.layoutParams
+        if (rowLp != null && rowLp.width != rowWidth) {
+            rowLp.width = rowWidth
+            row.layoutParams = rowLp
+        }
 
         val tag = row.tag
         val isDanger =

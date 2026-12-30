@@ -31,8 +31,10 @@ import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
 
 import com.android.launcher3.R;
+import com.android.launcher3.ext.ExtLauncherConfig;
 import com.android.launcher3.logging.StatsLogManager.EventEnum;
 import com.android.launcher3.popup.ArrowPopup;
+import com.android.launcher3.popup.ExtPopupAppearance;
 import com.android.launcher3.shortcuts.DeepShortcutView;
 
 import java.util.List;
@@ -125,12 +127,14 @@ public class OptionsPopupView<T extends Context & ActivityContext> extends Arrow
     @Override
     protected void assignMarginsAndBackgrounds(ViewGroup viewGroup, int backgroundColor) {
         super.assignMarginsAndBackgrounds(viewGroup, backgroundColor);
-        // last shortcut doesn't need bottom margin
-        final int count = viewGroup.getChildCount() - 1;
-        for (int i = 0; i < count; i++) {
-            // These are shortcuts and not shortcut containers, but they still need bottom margin
-            MarginLayoutParams mlp = (MarginLayoutParams) viewGroup.getChildAt(i).getLayoutParams();
-            mlp.bottomMargin = mChildContainerMargin;
+        if (!ExtLauncherConfig.isLauncherStyleEnabled(getContext())) {
+            // last shortcut doesn't need bottom margin
+            final int count = viewGroup.getChildCount() - 1;
+            for (int i = 0; i < count; i++) {
+                // These are shortcuts and not shortcut containers, but they still need bottom margin
+                MarginLayoutParams mlp = (MarginLayoutParams) viewGroup.getChildAt(i).getLayoutParams();
+                mlp.bottomMargin = mChildContainerMargin;
+            }
         }
     }
 
@@ -177,6 +181,7 @@ public class OptionsPopupView<T extends Context & ActivityContext> extends Arrow
             popup.mItemMap.put(view, item);
         }
 
+        ExtPopupAppearance.apply(popup);
         popup.show();
         return popup;
     }

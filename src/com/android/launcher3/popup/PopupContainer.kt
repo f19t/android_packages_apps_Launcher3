@@ -141,6 +141,8 @@ open class PopupContainer<T : ActivityContext>(
             systemShortcuts.forEach { systemShortcut ->
                 val view: DeepShortcutView =
                     inflateAndAdd(R.layout.system_shortcut, systemShortcutContainer)
+                view.layoutParams.width =
+                    ExtPopupAppearance.getContainerWidthPx(this, view.layoutParams.width)
 
                 view.iconView.setBackgroundResource(systemShortcut.iconResId)
                 view.bubbleText.setText(systemShortcut.labelResId)
@@ -156,6 +158,7 @@ open class PopupContainer<T : ActivityContext>(
                     systemShortcut.popupAction.invoke(activityContext, itemInfo, itemView)
                 }
             }
+            ExtPopupAppearance.apply(this)
             show()
         }
     }
