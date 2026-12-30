@@ -149,6 +149,7 @@ public class OverviewActionsView<T extends OverlayUICallbacks> extends FrameLayo
     private View mScreenshotButton;
     private Button mSplitButton;
     private ImageButton mClearAllButton;
+    private View mFreeformButton;
     /**
      * The "save app pair" button. Currently this is the only button that is not contained in
      * mActionButtons, since it is the sole button that appears for a grouped task.
@@ -219,16 +220,22 @@ public class OverviewActionsView<T extends OverlayUICallbacks> extends FrameLayo
         mSplitButton = findViewById(R.id.action_split);
         mSplitButton.setOnClickListener(this);
         mClearAllButton = findViewById(R.id.action_clear_all);
-        View freeformButton = findViewById(R.id.action_ext_freeform);
-        if (freeformButton != null) {
-            freeformButton.setOnClickListener(this);
-            freeformButton.setVisibility(
-                    com.android.launcher3.ext.ExtFreeformLauncher.isEnabled(getContext())
-                            ? View.VISIBLE : View.GONE);
+        mFreeformButton = findViewById(R.id.action_ext_freeform);
+        if (mFreeformButton != null) {
+            mFreeformButton.setOnClickListener(this);
+            updateExtFreeformButton();
         }
         mSaveAppPairButton.setOnClickListener(this);
         ExtRecentsAppearance.applyActionsBar(
                 mActionButtons, mScreenshotButton, mSplitButton, mClearAllButton);
+    }
+
+    private void updateExtFreeformButton() {
+        if (mFreeformButton != null) {
+            mFreeformButton.setVisibility(
+                    com.android.launcher3.ext.ExtFreeformLauncher.isEnabled(getContext())
+                            ? View.VISIBLE : View.GONE);
+        }
     }
 
     /**
@@ -289,6 +296,7 @@ public class OverviewActionsView<T extends OverlayUICallbacks> extends FrameLayo
         }
         ExtRecentsAppearance.applyActionsBar(
                 mActionButtons, mScreenshotButton, mSplitButton, mClearAllButton);
+        updateExtFreeformButton();
         requestLayout();
     }
 
@@ -313,6 +321,7 @@ public class OverviewActionsView<T extends OverlayUICallbacks> extends FrameLayo
         }
         boolean isHidden = mHiddenFlags != 0;
         mAlphaProperties[INDEX_HIDDEN_FLAGS_ALPHA].updateValue(isHidden ? 0 : 1);
+        updateExtFreeformButton();
     }
 
     /**
