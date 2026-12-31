@@ -199,9 +199,13 @@ constructor(
                     dismissedTaskSecondaryDimension *
                         verticalFactor *
                         RECENTS_SCALE_PROPERTY.get(recentsView)
+                val isStacked = ExtRecentsStack.isActive(recentsView)
                 springSet.playAfterThreshold(
-                    driverThreshold = driverThreshold,
+                    driverThreshold =
+                        if (isStacked) driverThreshold * ExtRecentsStack.REFLOW_START_FRACTION
+                        else driverThreshold,
                     triggeredSpringSet = reflowSpringSet,
+                    carryVelocity = !isStacked,
                 )
             }
         } else if (springSet != null && dismissedTaskView != null) {
@@ -331,15 +335,44 @@ constructor(
         }
     }
 
+    /** 从最前面的卡片开始依次飞出，前一张走出一小段后下一张再动。 */
+    private fun playStaggeredDismiss(rootSpringSet: SpringSet, taskViews: List<TaskView>) {
+        var previous: SpringSet? = null
+        for (taskView in taskViews) {
+            val dismissData = getDefaultDismissedTaskData(taskView)
+            val spring = createDismissedTaskViewSpringAnimation(taskView) ?: continue
+            val springSet = SpringSet(spring, dismissData.finalPosition)
+            if (previous == null) {
+                rootSpringSet.playTogether(springSet)
+            } else {
+                previous.playAfterThreshold(
+                    driverThreshold =
+                        dismissData.dismissLength * ExtRecentsStack.CLEAR_ALL_STAGGER_FRACTION,
+                    triggeredSpringSet = springSet,
+                )
+            }
+            previous = springSet
+        }
+    }
+
     /** Dismisses all */
     fun dismissAllTasks() {
-        val allDismissSprings =
-            recentsView.mUtils.taskViews
-                .reversed()
-                .filter { taskView -> recentsView.isTaskViewVisible(taskView) }
-                .mapNotNull { createDismissedTaskViewSpringAnimation(it) }
-        SpringSet(SpringAnimation(FloatValueHolder()).setSpring(SpringForce(1f)))
-            .playTogether(allDismissSprings)
+        val dismissSpringSet =
+            SpringSet(SpringAnimation(FloatValueHolder()).setSpring(SpringForce(1f)))
+        val visibleTaskViews =
+            recentsView.mUtils.taskViews.filter { taskView ->
+                recentsView.isTaskViewVisible(taskView)
+            }
+        if (ExtRecentsStack.isActive(recentsView)) {
+            playStaggeredDismiss(dismissSpringSet, visibleTaskViews)
+        } else {
+            dismissSpringSet.playTogether(
+                visibleTaskViews.reversed().mapNotNull {
+                    createDismissedTaskViewSpringAnimation(it)
+                }
+            )
+        }
+        dismissSpringSet
             .addEndListener {
                 with(recentsView) {
                     // Remove desktops first, since desks can be empty (so they have no recent
@@ -692,7 +725,9 @@ constructor(
         var lastColumnOffset = taskViewOffsetPairs.first().second
         taskViewOffsetPairs
             .filter { (taskView, _) ->
-                willTaskBeVisibleAfterDismiss(taskView, dismissedTaskGap.roundToInt())
+                (ExtRecentsStack.isActive(recentsView) &&
+                    ExtRecentsStack.isCardVisible(recentsView, taskView)) ||
+                    willTaskBeVisibleAfterDismiss(taskView, dismissedTaskGap.roundToInt())
             }
             .forEach { (taskView, column) ->
                 val startValue =
@@ -723,6 +758,11 @@ constructor(
                                 taskView.primaryDismissTranslationProperty.get(taskView)
                         }
                         recentsView.redrawLiveTile()
+                    }
+                }
+                if (ExtRecentsStack.isActive(recentsView)) {
+                    taskViewSpringAnimation.addUpdateListener { _, _, _ ->
+                        ExtRecentsStack.apply(recentsView)
                     }
                 }
                 // For grid overview, if we are animating tasks in the same column offset, they
@@ -1407,6 +1447,7 @@ constructor(
             driverThreshold: Float,
             triggeredSpringSet: SpringSet,
             minVelocity: Float = 0f,
+            carryVelocity: Boolean = true,
         ): SpringSet {
             trackSpringSet(triggeredSpringSet)
             var lastPosition = 0f
@@ -1426,7 +1467,9 @@ constructor(
                 if (isTriggered) {
                     val startVelocity =
                         abs(velocity).coerceAtLeast(abs(minVelocity)) * velocity.sign
-                    triggeredSpringSet.driverSpring.setStartVelocity(startVelocity)
+                    if (carryVelocity) {
+                        triggeredSpringSet.driverSpring.setStartVelocity(startVelocity)
+                    }
                     triggeredSpringSet.start()
                 }
             }

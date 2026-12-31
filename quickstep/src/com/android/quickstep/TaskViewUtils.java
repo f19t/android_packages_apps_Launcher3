@@ -277,8 +277,9 @@ public final class TaskViewUtils {
             TaskViewSimulator tvsLocal = targetHandle.getTaskViewSimulator();
             out.setFloat(tvsLocal.fullScreenProgress,
                     AnimatedFloat.VALUE, 1, TOUCH_RESPONSE);
-            out.setFloat(tvsLocal.recentsViewScale,
-                    AnimatedFloat.VALUE, tvsLocal.getFullScreenScale(),
+            // 堆叠在后面的卡片已经缩小过，要多放大一些才能铺满
+            out.setFloat(tvsLocal.recentsViewScale, AnimatedFloat.VALUE,
+                    tvsLocal.getFullScreenScale() / tvsLocal.extStackScale.value,
                     TOUCH_RESPONSE);
 
             out.addListener(new AnimatorListenerAdapter() {
@@ -862,6 +863,8 @@ public final class TaskViewUtils {
             tvsLocal.recentsViewScale.value = 1;
             tvsLocal.recentsViewScroll.value = scrollOffset;
             tvsLocal.taskSecondaryTranslation.value = gridTranslationY;
+            tvsLocal.extStackTranslation.value = taskView.getExtStackTranslationX();
+            tvsLocal.extStackScale.value = taskView.getExtStackScale();
 
             if (taskView instanceof DesktopTaskView) {
                 handle.getTransformParams().setTargetAlpha(1f);

@@ -106,6 +106,10 @@ public class TaskViewSimulator implements TransformParams.BuilderProxy {
     // Carousel properties
     public final AnimatedFloat carouselScale = new AnimatedFloat();
 
+    // 最近任务堆叠时卡片自身的平移和缩放，见 ExtRecentsStack
+    public final AnimatedFloat extStackTranslation = new AnimatedFloat();
+    public final AnimatedFloat extStackScale = new AnimatedFloat();
+
     // RecentsView properties
     public final AnimatedFloat recentsViewScale = new AnimatedFloat();
     public final AnimatedFloat fullScreenProgress = new AnimatedFloat();
@@ -146,6 +150,7 @@ public class TaskViewSimulator implements TransformParams.BuilderProxy {
         Resources resources = context.getResources();
         mIsRecentsRtl = mOrientationState.getOrientationHandler().getRecentsRtlSetting(resources);
         carouselScale.value = 1f;
+        extStackScale.value = 1f;
     }
 
     /**
@@ -462,7 +467,7 @@ public class TaskViewSimulator implements TransformParams.BuilderProxy {
 
         float fullScreenProgress = Utilities.boundToRange(this.fullScreenProgress.value, 0, 1);
         mCurrentFullscreenParams.setProgress(fullScreenProgress, recentsViewScale.value,
-                carouselScale.value);
+                carouselScale.value * extStackScale.value);
 
         // Apply thumbnail matrix
         float taskWidth = mTaskRect.width();
@@ -484,8 +489,10 @@ public class TaskViewSimulator implements TransformParams.BuilderProxy {
             }
         }
 
+        mMatrix.postScale(extStackScale.value, extStackScale.value,
+                mFullTaskSize.exactCenterX(), mFullTaskSize.exactCenterY());
         mOrientationState.getOrientationHandler().setPrimary(mMatrix, MATRIX_POST_TRANSLATE,
-                taskPrimaryTranslation.value);
+                taskPrimaryTranslation.value + extStackTranslation.value);
         mOrientationState.getOrientationHandler().setSecondary(mMatrix, MATRIX_POST_TRANSLATE,
                 taskSecondaryTranslation.value);
         mMatrix.postTranslate(taskGridTranslationX.value, taskGridTranslationY.value);

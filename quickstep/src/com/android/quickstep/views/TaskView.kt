@@ -494,6 +494,14 @@ constructor(
 
     var extStackApplied = false
 
+    val extCard by lazy { ExtRecentsCard(this) }
+
+    val extDismissTranslationX: Float
+        get() = dismissTranslationX
+
+    val extOffsetTranslationX: Float
+        get() = taskOffsetTranslationX
+
     var extStackTranslationX = 0f
         set(value) {
             if (field == value) return
@@ -508,13 +516,20 @@ constructor(
             applyScale()
         }
 
-    fun setExtStackHeaderAlpha(alpha: Float) {
-        getTaskIcons().forEach { (icon, _) -> icon.alpha = alpha }
+    fun setExtStackHeaderAlpha(alpha: Float, titleAlpha: Float) {
+        getTaskIcons().forEach { (icon, _) ->
+            icon.extStackAlpha = alpha
+            icon.setExtTitleAlpha(titleAlpha)
+        }
     }
 
     fun setExtStackDim(amount: Float, tintColor: Int) {
         if (modalness == 0f) {
-            setColorTint(amount, tintColor)
+            // 只压暗卡片。setColorTint 会连应用名一起变透明，透出后面的文字
+            taskContainers.forEach {
+                it.updateTintAmount(amount)
+                it.digitalWellBeingToast?.setColorTint(tintColor, amount)
+            }
         }
     }
 
@@ -1189,7 +1204,12 @@ constructor(
     open fun setOrientationState(orientationState: RecentsOrientedState) =
         traceSection("TaskView.setOrientationState") {
             this.orientedState = orientationState
-            getTaskIcons().forEach { (icon, _) -> icon.setIconOrientation(orientationState) }
+            val isLargeScreen = container.deviceProfile.deviceProperties.isLargeScreen
+            getTaskIcons().forEach { (icon, _) ->
+                icon.isExtHeader =
+                    ExtRecentsHeader.shouldShow(this, orientationState, isLargeScreen)
+                icon.setIconOrientation(orientationState)
+            }
             setThumbnailOrientation(orientationState)
         }
 
@@ -1915,7 +1935,7 @@ constructor(
         animateToIconTranslationY = 0f
         extStackTranslationX = 0f
         extStackScale = 1f
-        setExtStackHeaderAlpha(1f)
+        setExtStackHeaderAlpha(1f, 1f)
         extStackApplied = false
     }
 

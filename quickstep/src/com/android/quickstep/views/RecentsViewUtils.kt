@@ -219,7 +219,14 @@ constructor(
                 val centerPageIndex: Int = recentsView.pageNearestToCenterOfScreen
                 // 2 tasks either side of the central task
                 val lowerIndex = max(0, centerPageIndex - 2)
-                val upperIndex = centerPageIndex + 2
+                // 堆叠时后面露出的卡片更多，多加载几张
+                val upperIndex =
+                    centerPageIndex +
+                        if (ExtRecentsStack.isActive(recentsView)) {
+                            ExtRecentsStack.VISIBLE_BEHIND + 1
+                        } else {
+                            2
+                        }
 
                 recentsView.children
                     .drop(lowerIndex)

@@ -67,6 +67,7 @@ import com.android.launcher3.views.ScrimView;
 import com.android.quickstep.orientation.RecentsPagedOrientationHandler;
 import com.android.quickstep.util.AnimatorControllerWithResistance;
 import com.android.quickstep.util.ContextInitListener;
+import com.android.quickstep.views.ExtRecentsLayout;
 import com.android.quickstep.views.RecentsView;
 import com.android.quickstep.views.RecentsViewContainer;
 import com.android.systemui.shared.recents.model.ThumbnailData;
@@ -385,6 +386,9 @@ public abstract class BaseContainerInterface<STATE_TYPE extends BaseState<STATE_
 
     public final void calculateTaskSize(Context context, DeviceProfile dp, Rect outRect,
             RecentsPagedOrientationHandler orientationHandler) {
+        if (ExtRecentsLayout.calculateTaskRect(context, dp, outRect, orientationHandler)) {
+            return;
+        }
         if (dp.getDeviceProperties().isLargeScreen()) {
             calculateLargeTileSize(context, dp, outRect);
         } else {
