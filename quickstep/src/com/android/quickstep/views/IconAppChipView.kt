@@ -26,6 +26,7 @@ import android.graphics.Rect
 import android.graphics.drawable.Drawable
 import android.text.TextUtils.TruncateAt
 import android.util.AttributeSet
+import android.util.TypedValue
 import android.view.Gravity
 import android.view.KeyEvent
 import android.view.View
@@ -52,6 +53,7 @@ import com.android.quickstep.util.BorderAnimator
 import com.android.quickstep.util.BorderAnimator.Companion.createSimpleBorderAnimator
 import com.android.quickstep.util.RecentsOrientedState
 import com.google.android.msdl.data.model.MSDLToken
+import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
 
@@ -130,6 +132,32 @@ constructor(
     var modalAlpha by MultiPropertyDelegate(multiValueAlpha, Alpha.Modal)
     var flexSplitAlpha by MultiPropertyDelegate(multiValueAlpha, Alpha.FlexSplit)
     var settledProgressAlpha by MultiPropertyDelegate(multiValueAlpha, Alpha.SettledProgress)
+    var extStackAlpha by MultiPropertyDelegate(multiValueAlpha, Alpha.ExtStack)
+
+    /**
+     * 收起时显示成卡片上方的标题，见 [ExtRecentsHeader]。要在 [setIconOrientation] 之前设置，由它生效。
+     */
+    var isExtHeader = false
+    private var extHeaderApplied = false
+    private var extTitleAlpha = 1f
+    private val extOrigTitleSize by lazy { appTitle!!.textSize }
+    private val extOrigTitleColors by lazy { appTitle!!.textColors }
+    private val extOrigTitleTypeface by lazy { appTitle!!.typeface }
+    private val extOrigForeground by lazy { foreground }
+    private val collapsedIconScale: Float
+        get() = if (isExtHeader) ExtRecentsHeader.iconScale(context, appIconSize) else 1f
+
+    private val collapsedTitleTranslationX: Float
+        get() {
+            if (!isExtHeader) return 0f
+            val offset =
+                ExtRecentsHeader.titleOffset(
+                    context,
+                    appIconSize,
+                    appNameHorizontalMarginCollapsed,
+                )
+            return if (isLayoutRtl) -offset else offset
+        }
 
     private val viewTranslationX: MultiPropertyFactory<View> =
         MultiPropertyFactory(this, VIEW_TRANSLATE_X, INDEX_COUNT_TRANSLATION, SUM_AGGREGATOR)
@@ -261,7 +289,86 @@ constructor(
         currentIconDrawableHash = icon.hashCode()
     }
 
-    override fun getMinimumWidth(): Int = min(maxWidth, collapsedMenuDefaultWidth)
+    override fun getMinimumWidth(): Int =
+        min(maxWidth, if (isExtHeader) expandedMenuDefaultWidth else collapsedMenuDefaultWidth)
+
+    /** 把收起状态切换成卡片上方的标题，或者恢复成原来的胶囊。 */
+    private fun applyExtHeader() {
+        if (!isExtHeader && !extHeaderApplied) return
+        val title = appTitle ?: return
+        val origSize = extOrigTitleSize
+        val origColors = extOrigTitleColors
+        val origTypeface = extOrigTitleTypeface
+        foreground = extOrigForeground
+        extHeaderApplied = isExtHeader
+        var offsetX = 0f
+        var offsetY = 0f
+        if (isExtHeader) {
+            title.setTextSize(TypedValue.COMPLEX_UNIT_SP, ExtRecentsHeader.TITLE_SP)
+            title.setTextColor(ExtRecentsHeader.textColor(context))
+            title.typeface = ExtRecentsHeader.typeface()
+            val iconStart =
+                (iconMenuMarginTopStart + backgroundMarginTopStart + iconViewMarginStart).toFloat()
+            offsetX = ExtRecentsHeader.offsetX(context, iconStart, appIconSize)
+            if (isLayoutRtl) offsetX = -offsetX
+            offsetY =
+                ExtRecentsHeader.offsetY(
+                    context,
+                    iconMenuMarginTopStart + expandedMenuDefaultHeight / 2f,
+                )
+        } else {
+            title.setTextSize(TypedValue.COMPLEX_UNIT_PX, origSize)
+            title.setTextColor(origColors)
+            title.typeface = origTypeface
+            extTitleAlpha = 1f
+        }
+        viewTranslationX[INDEX_EXT_TRANSLATION].value = offsetX
+        viewTranslationY[INDEX_EXT_TRANSLATION].value = offsetY
+        if (status == AppChipStatus.Collapsed) {
+            iconView?.scaleX = collapsedIconScale
+            iconView?.scaleY = collapsedIconScale
+            title.translationX = collapsedTitleTranslationX
+        }
+        updateExtChrome()
+    }
+
+    override fun onRtlPropertiesChanged(layoutDirection: Int) {
+        super.onRtlPropertiesChanged(layoutDirection)
+        // 绑定时可能还没确定左右方向
+        applyExtHeader()
+    }
+
+    /** 标题状态没有底色、阴影和箭头，点开后才有。 */
+    private fun updateExtChrome() {
+        val plain = isExtHeader && status == AppChipStatus.Collapsed
+        clipToOutline = !plain
+        background?.alpha = if (plain) 0 else 255
+        foreground = if (plain) null else extOrigForeground
+        iconArrowView?.alpha = if (plain) 0f else 1f
+        appTitle?.alpha = if (plain) extTitleAlpha else 1f
+        invalidateOutline()
+    }
+
+    /** 压在后面的卡片不显示名称。 */
+    fun setExtTitleAlpha(alpha: Float) {
+        if (!isExtHeader || extTitleAlpha == alpha) return
+        extTitleAlpha = alpha
+        if (status == AppChipStatus.Collapsed) appTitle?.alpha = alpha
+    }
+
+    fun setExtPressed(pressed: Boolean) {
+        iconView?.alpha = if (pressed) 0.6f else 1f
+    }
+
+    /** 可点的宽度：到名称末尾为止；名称隐藏时只算图标。 */
+    fun getExtTouchWidth(): Float {
+        val title = appTitle ?: return width.toFloat()
+        val offset = abs(collapsedTitleTranslationX)
+        val start = if (isLayoutRtl) width - title.right else title.left
+        val textWidth =
+            if (extTitleAlpha < 0.5f) 0f else title.paint.measureText(title.text.toString())
+        return min(start + offset + textWidth, width.toFloat())
+    }
 
     fun setIconOrientation(orientationState: RecentsOrientedState) {
         val orientationHandler = orientationState.orientationHandler
@@ -308,6 +415,7 @@ constructor(
                         mRtlAppliedOutlineBounds,
                         resources.getDimension(R.dimen.app_chip_round_corner_radius),
                     )
+                    if (isExtHeader && status == AppChipStatus.Collapsed) outline.alpha = 0f
                 }
             }
 
@@ -322,6 +430,7 @@ constructor(
         // Layout Params for the collapsed Icon Text View
         val textMarginStart =
             iconMarginStartRelativeToParent + appIconSize + appNameHorizontalMarginCollapsed
+        applyExtHeader()
         val iconTextCollapsedParams = appTitle!!.layoutParams as LayoutParams
         orientationHandler.setIconAppChipChildrenParams(iconTextCollapsedParams, textMarginStart)
         iconTextCollapsedParams.width =
@@ -482,8 +591,8 @@ constructor(
             animator!!.playTogether(
                 expandedTextClipAnim,
                 backgroundAnimator,
-                ObjectAnimator.ofFloat(iconView, getScaleProperty(), 1f),
-                ObjectAnimator.ofFloat(appTitle, TRANSLATION_X, 0f),
+                ObjectAnimator.ofFloat(iconView, getScaleProperty(), collapsedIconScale),
+                ObjectAnimator.ofFloat(appTitle, TRANSLATION_X, collapsedTitleTranslationX),
                 ObjectAnimator.ofFloat(iconArrowView, TRANSLATION_X, 0f),
                 ObjectAnimator.ofFloat(iconArrowView, SCALE_Y, 1f),
             )
@@ -501,6 +610,7 @@ constructor(
                 if (isFocused) {
                     focusBorderAnimator.setBorderVisibility(visible = false, animated = false)
                 }
+                if (isExtHeader && status == AppChipStatus.Expanded) updateExtChrome()
                 when (status) {
                     AppChipStatus.Expanded -> updateChipSize()
                     // Disable marquee before chip is collapsed
@@ -509,6 +619,7 @@ constructor(
             },
             onEnd = {
                 if (isFocused) animateFocusBorder(isAppearing = true)
+                if (isExtHeader && status == AppChipStatus.Collapsed) updateExtChrome()
                 when (status) {
                     AppChipStatus.Collapsed -> updateChipSize()
                     // Enable marquee after chip is fully expanded
@@ -667,10 +778,13 @@ constructor(
             /** Used to hide the app chip for 90:10 flex split. */
             FlexSplit,
             SettledProgress,
+            /** 最近任务堆叠时隐藏压在后面的卡片标题。 */
+            ExtStack,
         }
 
         private const val INDEX_SPLIT_TRANSLATION = 0
         private const val INDEX_MENU_TRANSLATION = 1
-        private const val INDEX_COUNT_TRANSLATION = 2
+        private const val INDEX_EXT_TRANSLATION = 2
+        private const val INDEX_COUNT_TRANSLATION = 3
     }
 }

@@ -1,12 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- 扫帚。“×”看着像关闭最近任务 -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
     android:viewportWidth="24"
     android:viewportHeight="24">
     <path
-        android:pathData="M6,6L18,18M18,6L6,18"
+        android:pathData="M20,4L13.6,10.4M10.6,8.4L15.6,13.4M10.6,8.4C8.6,10.6 6.400,11.900 3.800,12.600L11.400,20.200C12.100,17.600 13.400,15.400 15.600,13.400M7.500,16.300L10.200,13.600"
         android:strokeColor="#FF000000"
         android:strokeLineCap="round"
-        android:strokeWidth="2.0" />
+        android:strokeLineJoin="round"
+        android:strokeWidth="1.8" />
 </vector>

@@ -51,6 +51,7 @@ object ExtLauncherConfig {
 
     private val unlockAnimListeners = CopyOnWriteArrayList<Runnable>()
     private val launcherStyleListeners = CopyOnWriteArrayList<Runnable>()
+    private val recentsLayoutListeners = CopyOnWriteArrayList<Runnable>()
 
     @JvmStatic
     fun init(context: Context) {
@@ -79,6 +80,7 @@ object ExtLauncherConfig {
                             override fun onChange(selfChange: Boolean) {
                                 val prevUnlock = unlockAnimEnabled
                                 val prevLauncherStyle = launcherStyleEnabled
+                                val prevRecentsStack = recentsStackEnabled
                                 updateAll(ctx)
                                 if (prevUnlock != unlockAnimEnabled) {
                                     for (listener in unlockAnimListeners) {
@@ -87,6 +89,14 @@ object ExtLauncherConfig {
                                 }
                                 if (prevLauncherStyle != launcherStyleEnabled) {
                                     for (listener in launcherStyleListeners) {
+                                        listener.run()
+                                    }
+                                }
+                                if (
+                                    prevRecentsStack != recentsStackEnabled ||
+                                        prevLauncherStyle != launcherStyleEnabled
+                                ) {
+                                    for (listener in recentsLayoutListeners) {
                                         listener.run()
                                     }
                                 }
@@ -209,6 +219,17 @@ object ExtLauncherConfig {
     @JvmStatic
     fun addLauncherStyleListener(listener: Runnable) {
         launcherStyleListeners.addIfAbsent(listener)
+    }
+
+    /** 最近任务的卡片位置同时受堆叠和桌面样式两个开关影响，任何一个变了都会通知。 */
+    @JvmStatic
+    fun addRecentsLayoutListener(listener: Runnable) {
+        recentsLayoutListeners.addIfAbsent(listener)
+    }
+
+    @JvmStatic
+    fun removeRecentsLayoutListener(listener: Runnable) {
+        recentsLayoutListeners.remove(listener)
     }
 
     @JvmStatic

@@ -153,6 +153,7 @@ import com.android.launcher3.config.FeatureFlags;
 import com.android.launcher3.dagger.LauncherComponentProvider;
 import com.android.launcher3.desktop.DesktopRecentsTransitionController;
 import com.android.launcher3.deviceprofile.OverviewProfile;
+import com.android.launcher3.ext.ExtLauncherConfig;
 import com.android.launcher3.logger.LauncherAtom;
 import com.android.launcher3.logging.StatsLogManager;
 import com.android.launcher3.model.data.ItemInfo;
@@ -704,6 +705,9 @@ public abstract class RecentsView<
     private boolean mOverviewStateEnabled;
     private boolean mHandleTaskStackChanges;
     private boolean mTouchDownToStartHome;
+    private final ExtRecentsHeader.TouchHandler mExtHeaderTouch =
+            new ExtRecentsHeader.TouchHandler(this);
+    private final Runnable mExtLayoutListener = this::updateOrientationHandler;
     private final float mSquaredTouchSlop;
     private int mDownX;
     private int mDownY;
@@ -1113,6 +1117,7 @@ public abstract class RecentsView<
         mSystemUiProxy.addOnStateChangeListener(mPreloadRunnable);
         mOrientationState.initListeners();
         mTaskOverlayFactory.initListeners();
+        ExtLauncherConfig.addRecentsLayoutListener(mExtLayoutListener);
         mSplitSelectStateController.registerSplitListener(mSplitSelectionListener);
         if (mIsMultipleDesktopFrontendEnabled) {
             mDesktopVisibilityController.registerDesktopVisibilityListener(mUtils);
@@ -1137,6 +1142,7 @@ public abstract class RecentsView<
         mIPipAnimationListener.setActivityAndRecentsView(null, null);
         mOrientationState.destroyListeners();
         mTaskOverlayFactory.removeListeners();
+        ExtLauncherConfig.removeRecentsLayoutListener(mExtLayoutListener);
         mSplitSelectStateController.unregisterSplitListener(mSplitSelectionListener);
         if (mIsMultipleDesktopFrontendEnabled) {
             mDesktopVisibilityController.unregisterDesktopVisibilityListener(mUtils);
@@ -1386,6 +1392,9 @@ public abstract class RecentsView<
             int screenEnd = screenStart + getPagedOrientationHandler().getMeasuredSize(this);
             return isTaskViewWithinBounds(tv, screenStart, screenEnd, /*taskViewTranslation=*/ 0);
         } else {
+            if (ExtRecentsStack.isActive(this)) {
+                return ExtRecentsStack.isCardVisible(this, tv);
+            }
             // For now, just check if it's the active task or an adjacent task
             return Math.abs(indexOfChild(tv) - getNextPage()) <= 1;
         }
@@ -1613,6 +1622,10 @@ public abstract class RecentsView<
     public boolean onTouchEvent(MotionEvent ev) {
         super.onTouchEvent(ev);
 
+        if (mExtHeaderTouch.onTouchEvent(ev)) {
+            mTouchDownToStartHome = false;
+            return true;
+        }
         if (showAsGrid()) {
             for (TaskView taskView : getTaskViews()) {
                 if (isTaskViewVisible(taskView) && taskView.offerTouchToChildren(ev)) {
@@ -2119,6 +2132,7 @@ public abstract class RecentsView<
             taskView.setFullscreenProgress(mFullscreenProgress);
         }
         mClearAllButton.setFullscreenProgress(fullscreenProgress);
+        ExtRecentsStack.apply(this);
 
         // Fade out the actions view quickly (0.1 range)
         mActionsView.getFullscreenAlpha().updateValue(
@@ -4715,6 +4729,8 @@ public abstract class RecentsView<
                     }
                 }
             });
+        } else if (ExtRecentsStack.isActive(this)) {
+            ExtRecentsStack.addSideLaunchAnimation(this, taskView, anim);
         } else if (!showAsGrid) {
             // We are launching an adjacent task, so parallax the center and other adjacent task.
             float displacementX = taskView.getWidth() * (toScale - 1f);
@@ -5172,7 +5188,7 @@ public abstract class RecentsView<
 
     private int getLastViewIndex() {
         final View lastView;
-        if (!mDisallowScrollToClearAll) {
+        if (!mDisallowScrollToClearAll && !ExtRecentsAppearance.shouldHideSideClearAll(this)) {
             // When ClearAllButton is present, it always end with ClearAllButton.
             lastView = mClearAllButton;
         } else if (mShowAsGridLastOnLayout) {
@@ -5224,18 +5240,27 @@ public abstract class RecentsView<
             outPageScrolls[clearAllIndex] = clearAllScroll;
         }
 
+        // 侧边的清除按钮隐藏后不占位置，不能再用它限制最后一张卡片，否则最后一张滑不到位
+        boolean hideClearAll = ExtRecentsAppearance.shouldHideSideClearAll(this);
         int lastTaskScroll = getLastTaskScroll(clearAllScroll, clearAllWidth);
         getTaskViews().forEachWithIndexInParent((index, taskView) -> {
             float scrollDiff = taskView.getScrollAdjustment(showAsGrid);
             int pageScroll = newPageScrolls[index] + Math.round(scrollDiff);
-            if ((mIsRtl && pageScroll < lastTaskScroll)
-                    || (!mIsRtl && pageScroll > lastTaskScroll)) {
+            if (!hideClearAll && ((mIsRtl && pageScroll < lastTaskScroll)
+                    || (!mIsRtl && pageScroll > lastTaskScroll))) {
                 pageScroll = lastTaskScroll;
             }
             outPageScrolls[index] = pageScroll;
             debugLog(PAGE_SCROLL_TAG,
                     "getPageScrolls - outPageScrolls[" + index + "]: " + outPageScrolls[index]);
         });
+
+        int lastTaskIndex = indexOfChild(mUtils.getLastTaskView());
+        if (hideClearAll && clearAllIndex >= 0 && clearAllIndex < outPageScrolls.length
+                && lastTaskIndex >= 0 && lastTaskIndex < outPageScrolls.length) {
+            clearAllScroll = outPageScrolls[lastTaskIndex];
+            outPageScrolls[clearAllIndex] = clearAllScroll;
+        }
 
         int addDesktopButtonIndex = indexOfChild(mAddDesktopButton);
         if (addDesktopButtonIndex >= 0 && addDesktopButtonIndex < outPageScrolls.length) {
@@ -5248,6 +5273,15 @@ public abstract class RecentsView<
         }
         debugLog(PAGE_SCROLL_TAG, "getPageScrolls - clearAllScroll: " + clearAllScroll);
         return !Arrays.equals(oldPageScrolls, outPageScrolls);
+    }
+
+    @Override
+    protected int getScreenCenter(int primaryScroll) {
+        if (ExtRecentsStack.isActive(this) && !mLastComputedTaskSize.isEmpty()) {
+            // 当前卡片靠右放，以它停住时的中心为准，左右滑动的切换点才对称
+            return primaryScroll + mLastComputedTaskSize.centerX();
+        }
+        return super.getScreenCenter(primaryScroll);
     }
 
     @Override

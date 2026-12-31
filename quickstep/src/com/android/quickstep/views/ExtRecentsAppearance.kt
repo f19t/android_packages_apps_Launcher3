@@ -16,12 +16,16 @@
 
 package com.android.quickstep.views
 
+import android.animation.ObjectAnimator
+import android.animation.PropertyValuesHolder
+import android.animation.StateListAnimator
 import android.content.Context
 import android.content.res.ColorStateList
 import android.content.res.Configuration
 import android.graphics.Color
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.RippleDrawable
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
@@ -44,11 +48,14 @@ object ExtRecentsAppearance {
     private const val NAV_CLEARANCE_DP = 8f
     private const val GAP_DP = 12f
     private const val HORIZ_PAD_DP = 20f
+    private const val PRESSED_SCALE = 0.96f
 
     private val LIGHT_CARD = Color.argb(199, 255, 255, 255)
     private val DARK_CARD = Color.argb(204, 44, 48, 56)
     private val LIGHT_TEXT = Color.rgb(21, 23, 27)
     private val DARK_TEXT = Color.rgb(241, 242, 245)
+    private val LIGHT_PRESSED = Color.argb(26, 21, 23, 27)
+    private val DARK_PRESSED = Color.argb(41, 255, 255, 255)
 
     private data class SplitOriginalState(
         val background: Drawable?,
@@ -61,6 +68,7 @@ object ExtRecentsAppearance {
         val minHeight: Int,
         val lpHeight: Int?,
         val marginStart: Int?,
+        val stateListAnimator: StateListAnimator?,
     )
 
     private val origBarHeights = WeakHashMap<LinearLayout, Int>()
@@ -74,6 +82,11 @@ object ExtRecentsAppearance {
             bottomInsetPx + (NAV_CLEARANCE_DP * density).toInt(),
         )
     }
+
+    /** 底部按钮连同下边距一共占多高。 */
+    fun getActionsClaimedSpacePx(context: Context, bottomInsetPx: Int): Int =
+        getBottomMarginPx(context, bottomInsetPx) +
+            (BAR_HEIGHT_DP * context.resources.displayMetrics.density).toInt()
 
     @JvmStatic
     fun applyActionsBar(
@@ -108,6 +121,7 @@ object ExtRecentsAppearance {
                         orig.paddingBottom,
                     )
                     btn.minHeight = orig.minHeight
+                    btn.stateListAnimator = orig.stateListAnimator
                     val lp = btn.layoutParams as? ViewGroup.MarginLayoutParams
                     if (lp != null) {
                         if (orig.lpHeight != null) lp.height = orig.lpHeight
@@ -157,6 +171,7 @@ object ExtRecentsAppearance {
                         minHeight = minHeight,
                         lpHeight = lp?.height,
                         marginStart = lp?.marginStart,
+                        stateListAnimator = stateListAnimator,
                     )
             }
             minHeight = heightPx
@@ -168,12 +183,8 @@ object ExtRecentsAppearance {
             setPaddingRelative(padH, 0, padH, 0)
             setTextColor(textColor)
             compoundDrawableTintList = ColorStateList.valueOf(textColor)
-            background =
-                GradientDrawable().apply {
-                    shape = GradientDrawable.RECTANGLE
-                    cornerRadius = heightPx / 2f
-                    setColor(cardColor)
-                }
+            background = pressableBackground(cardColor, heightPx / 2f, isNight)
+            stateListAnimator = pressAnimator()
         }
 
         clearAllButton?.apply {
@@ -185,11 +196,33 @@ object ExtRecentsAppearance {
                     marginStart = gapPx
                 } ?: layoutParams
             imageTintList = ColorStateList.valueOf(textColor)
-            background =
-                GradientDrawable().apply {
-                    shape = GradientDrawable.OVAL
-                    setColor(cardColor)
-                }
+            background = pressableBackground(cardColor, heightPx / 2f, isNight)
+            stateListAnimator = pressAnimator()
+        }
+    }
+
+    private fun pressableBackground(color: Int, radius: Float, isNight: Boolean): Drawable {
+        val content =
+            GradientDrawable().apply {
+                cornerRadius = radius
+                setColor(color)
+            }
+        val ripple = ColorStateList.valueOf(if (isNight) DARK_PRESSED else LIGHT_PRESSED)
+        return RippleDrawable(ripple, content, null)
+    }
+
+    /** 按住时缩到 96%，松手弹回。 */
+    private fun pressAnimator(): StateListAnimator {
+        fun scaleTo(scale: Float, duration: Long) =
+            ObjectAnimator.ofPropertyValuesHolder(
+                    null as Any?,
+                    PropertyValuesHolder.ofFloat(View.SCALE_X, scale),
+                    PropertyValuesHolder.ofFloat(View.SCALE_Y, scale),
+                )
+                .setDuration(duration)
+        return StateListAnimator().apply {
+            addState(intArrayOf(android.R.attr.state_pressed), scaleTo(PRESSED_SCALE, 100L))
+            addState(intArrayOf(), scaleTo(1f, 200L))
         }
     }
 
