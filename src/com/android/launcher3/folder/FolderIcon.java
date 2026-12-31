@@ -730,7 +730,7 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
     }
 
     public void onTitleChanged(CharSequence title) {
-        mFolderName.applyLabel(title);
+        mFolderName.applyLabel(ExtFolderAppearance.displayTitle(getContext(), title));
         setContentDescription(getAccessiblityTitle(title));
     }
 

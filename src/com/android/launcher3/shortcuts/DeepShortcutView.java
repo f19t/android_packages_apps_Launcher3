@@ -164,6 +164,8 @@ public class DeepShortcutView extends FrameLayout implements BubbleTextHolder {
         mInfo = info;
         mDetail = detail;
         mBubbleText.applyFromWorkspaceItem(info);
+        // 应用自带的快捷方式图标是彩色的，菜单样式给系统图标上的单色要去掉
+        mIconView.setBackgroundTintList(null);
         mIconView.setBackground(mBubbleText.getIcon());
 
         // Use the long label as long as it exists and fits.

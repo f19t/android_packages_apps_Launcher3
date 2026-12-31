@@ -4,4 +4,5 @@
     <string name="ext_toggle_normal_folder">Normal folder</string>
     <string name="ext_large_folder_no_space">Not enough space for a 2×2 folder</string>
     <string name="ext_recents_clear_all">Clear all</string>
+    <string name="ext_folder_default_name">Folder</string>
 </resources>

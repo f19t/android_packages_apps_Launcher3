@@ -33,7 +33,7 @@ import kotlin.math.max
 
 /**
  * 最近任务底部操作栏外观（受 `ext_launcher_style` 开关控制）：
- * - 居中显示「分屏」胶囊按钮 + 48dp 圆形「全部清除」按钮（小窗未完成前不显示）
+ * - 居中显示「分屏」「小窗」胶囊按钮 + 48dp 圆形「全部清除」按钮
  * - 距屏幕底部 40dp，按钮高 48dp，间距 12dp
  * - 半透明卡片底色（浅色 rgba(255,255,255,0.78) / 深色 rgba(44,48,56,0.80)）
  * - 开启时隐藏原生右侧「全部清除」与底部截图按钮；关闭时完整恢复原生
@@ -81,7 +81,9 @@ object ExtRecentsAppearance {
         screenshotButton: View?,
         splitButton: Button?,
         clearAllButton: ImageButton?,
+        freeformButton: Button? = null,
     ) {
+        val textButtons = listOfNotNull(splitButton, freeformButton)
         val ctx = actionButtons.context
         val enabled = ExtLauncherConfig.isLauncherStyleEnabled(ctx)
         if (!enabled) {
@@ -92,7 +94,7 @@ object ExtRecentsAppearance {
                     actionButtons.layoutParams = barLp
                 }
             }
-            splitButton?.let { btn ->
+            textButtons.forEach { btn ->
                 origSplitStates[btn]?.let { orig ->
                     btn.background = orig.background
                     if (orig.textColors != null) {
@@ -140,7 +142,7 @@ object ExtRecentsAppearance {
 
         screenshotButton?.visibility = View.GONE
 
-        splitButton?.apply {
+        for (button in textButtons) button.apply {
             if (!origSplitStates.containsKey(this)) {
                 val lp = layoutParams as? ViewGroup.MarginLayoutParams
                 origSplitStates[this] =
@@ -161,7 +163,7 @@ object ExtRecentsAppearance {
             layoutParams =
                 (layoutParams as? ViewGroup.MarginLayoutParams)?.apply {
                     height = heightPx
-                    marginStart = 0
+                    marginStart = if (button === splitButton) 0 else gapPx
                 } ?: layoutParams
             setPaddingRelative(padH, 0, padH, 0)
             setTextColor(textColor)

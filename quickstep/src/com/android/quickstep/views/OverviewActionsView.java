@@ -149,7 +149,7 @@ public class OverviewActionsView<T extends OverlayUICallbacks> extends FrameLayo
     private View mScreenshotButton;
     private Button mSplitButton;
     private ImageButton mClearAllButton;
-    private View mFreeformButton;
+    private Button mFreeformButton;
     /**
      * The "save app pair" button. Currently this is the only button that is not contained in
      * mActionButtons, since it is the sole button that appears for a grouped task.
@@ -227,7 +227,8 @@ public class OverviewActionsView<T extends OverlayUICallbacks> extends FrameLayo
         }
         mSaveAppPairButton.setOnClickListener(this);
         ExtRecentsAppearance.applyActionsBar(
-                mActionButtons, mScreenshotButton, mSplitButton, mClearAllButton);
+                mActionButtons, mScreenshotButton, mSplitButton, mClearAllButton,
+                mFreeformButton);
     }
 
     private void updateExtFreeformButton() {
@@ -295,7 +296,8 @@ public class OverviewActionsView<T extends OverlayUICallbacks> extends FrameLayo
             updateVerticalMargin(DisplayController.getNavigationMode(getContext()));
         }
         ExtRecentsAppearance.applyActionsBar(
-                mActionButtons, mScreenshotButton, mSplitButton, mClearAllButton);
+                mActionButtons, mScreenshotButton, mSplitButton, mClearAllButton,
+                mFreeformButton);
         updateExtFreeformButton();
         requestLayout();
     }
@@ -519,6 +521,7 @@ public class OverviewActionsView<T extends OverlayUICallbacks> extends FrameLayo
         mSaveAppPairButton.setCompoundDrawablesRelativeWithIntrinsicBounds(
                 appPairIconRes, 0, 0, 0);
         ExtRecentsAppearance.applyActionsBar(
-                mActionButtons, mScreenshotButton, mSplitButton, mClearAllButton);
+                mActionButtons, mScreenshotButton, mSplitButton, mClearAllButton,
+                mFreeformButton);
     }
 }

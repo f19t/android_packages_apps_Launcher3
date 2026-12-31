@@ -137,6 +137,9 @@ public class ClippedFolderIconLayoutRule {
     }
 
     private void getPosition(int index, int curNumItems, float[] result) {
+        if (ExtFolderAppearance.getPreviewPosition(index, mAvailableSpace, mIsRtl, result)) {
+            return;
+        }
         // The case of two items is homomorphic to the case of one.
         curNumItems = Math.max(curNumItems, 2);
 
@@ -195,6 +198,10 @@ public class ClippedFolderIconLayoutRule {
      * @return scale for icons in Folder
      */
     public float scaleForItem(int numItems, int page) {
+        float extScale = ExtFolderAppearance.getPreviewScale();
+        if (extScale > 0f) {
+            return extScale * mBaselineIconScale;
+        }
         float scale;
         if (page > 0) {
             scale = MIN_SCALE;

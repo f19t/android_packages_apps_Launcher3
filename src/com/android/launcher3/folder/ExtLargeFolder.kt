@@ -38,6 +38,8 @@ import com.android.launcher3.icons.BitmapInfo
 import com.android.launcher3.model.data.FolderInfo
 import com.android.launcher3.model.data.ItemInfo
 import com.android.launcher3.model.data.WorkspaceItemInfo
+import com.android.launcher3.popup.PopupCategory
+import com.android.launcher3.popup.PopupData
 import com.android.launcher3.views.ActivityContext
 import java.util.WeakHashMap
 import kotlin.math.min
@@ -268,6 +270,26 @@ object ExtLargeFolder {
             }
         }
         return null
+    }
+
+    /** 长按文件夹时的“切换大小”菜单项。只有桌面上的文件夹能放大，常驻栏里的不行。 */
+    @JvmStatic
+    fun popupData(info: ItemInfo): PopupData? {
+        if (
+            !ExtLauncherConfig.isLauncherStyleEnabled() ||
+                info.container != LauncherSettings.Favorites.CONTAINER_DESKTOP
+        ) {
+            return null
+        }
+        val isLarge = info.spanX == 2 && info.spanY == 2
+        return PopupData(
+            iconResId = R.drawable.ic_ext_large_folder,
+            labelResId =
+                if (isLarge) R.string.ext_toggle_normal_folder else R.string.ext_toggle_large_folder,
+            category = PopupCategory.SYSTEM_SHORTCUT_FIXED,
+        ) { activityContext, _, view ->
+            if (view is FolderIcon) toggle(activityContext, view)
+        }
     }
 
     @JvmStatic

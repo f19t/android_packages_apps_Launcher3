@@ -49,6 +49,13 @@ object ExtPopupAppearance {
     private const val ICON_DP = 22f
     private const val TEXT_SP = 15f
 
+    /** 删除一类的操作用红色。 */
+    private val DANGER_LABELS =
+        setOf(
+            R.string.remove_system_shortcut_label,
+            R.string.uninstall_private_system_shortcut_label,
+        )
+
     private val LIGHT_BG = Color.rgb(255, 255, 255)
     private val DARK_BG = Color.rgb(36, 39, 44) // #24272C
     private val LIGHT_TEXT = Color.rgb(21, 23, 27)
@@ -169,12 +176,13 @@ object ExtPopupAppearance {
         }
 
         val tag = row.tag
+        // 按文案资源判断，类名在正式包里会被混淆
         val isDanger =
-            tag is SystemShortcut<*> &&
-                tag.javaClass.simpleName.let {
-                    it.contains("Uninstall", ignoreCase = true) ||
-                        it.contains("Remove", ignoreCase = true)
-                }
+            when (tag) {
+                is SystemShortcut<*> -> tag.mLabelResId in DANGER_LABELS
+                is PopupData -> tag.labelResId in DANGER_LABELS
+                else -> false
+            }
         val color = if (isDanger) dangerColor else textColor
 
         val textView = row.findViewById<TextView>(R.id.bubble_text)

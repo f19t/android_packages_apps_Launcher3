@@ -28,6 +28,7 @@ import com.android.launcher3.dagger.ApplicationContext
 import com.android.launcher3.dagger.LauncherAppComponent
 import com.android.launcher3.dagger.LauncherAppSingleton
 import com.android.launcher3.display.OverlayChangeHandler
+import com.android.launcher3.folder.ExtFolderAppearance
 import com.android.launcher3.graphics.ShapeDelegate.Companion.DEFAULT_PATH_SIZE_INT
 import com.android.launcher3.graphics.ShapeDelegate.Companion.pickBestShape
 import com.android.launcher3.graphics.theme.IconThemeFactory
@@ -87,7 +88,7 @@ constructor(
         get() = iconState.iconShape
 
     val folderShape
-        get() = iconState.folderShape
+        get() = ExtFolderAppearance.iconShapeOr(iconState.folderShape)
 
     val fileShape
         get() = iconState.fileShape
