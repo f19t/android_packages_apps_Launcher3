@@ -39,6 +39,7 @@ import androidx.annotation.Nullable;
 
 import com.android.launcher3.CellLayout.ContainerType;
 import com.android.launcher3.celllayout.CellLayoutLayoutParams;
+import com.android.launcher3.folder.ExtLargeFolder;
 import com.android.launcher3.folder.FolderIcon;
 import com.android.launcher3.model.data.ItemInfo;
 import com.android.launcher3.views.ActivityContext;
@@ -190,6 +191,11 @@ public class ShortcutAndWidgetContainer extends ViewGroup implements FolderIcon.
                     : mContainerType == WORKSPACE
                             ? dp.getWorkspaceProfile().getWorkspaceCellPaddingXPx()
                             : (int) (dp.getWorkspaceProfile().getEdgeMarginPx() / 2f);
+            if (child instanceof FolderIcon folderIcon
+                    && ExtLargeFolder.isLargeFolder(folderIcon)) {
+                // 大文件夹占满两行，不需要居中的留白；留白区域的按下会被 FolderIcon 忽略
+                cellPaddingY = 0;
+            }
             child.setPadding(cellPaddingX, cellPaddingY, cellPaddingX, 0);
         }
         int childWidthMeasureSpec = MeasureSpec.makeMeasureSpec(lp.width, MeasureSpec.EXACTLY);

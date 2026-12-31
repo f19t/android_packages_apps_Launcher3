@@ -106,6 +106,12 @@ public class FolderGridOrganizer {
      * maintaining the restrictions of {@link #mMaxCountX} &amp; {@link #mMaxCountY}.
      */
     private void calculateGridSize(int count) {
+        int extColumns = ExtFolderLayout.columnsFor(count, mMaxCountX);
+        if (extColumns > 0) {
+            mCountX = extColumns;
+            mCountY = Math.min(mMaxCountY, (count + extColumns - 1) / extColumns);
+            return;
+        }
         boolean done;
         int gridCountX = mCountX;
         int gridCountY = mCountY;

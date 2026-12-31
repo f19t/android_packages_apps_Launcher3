@@ -482,6 +482,11 @@ public abstract class ArrowPopup<T extends ActivityContext> extends AbstractFloa
         int y = mTempRect.top - height;
         mIsAboveIcon = (maxHeightPx == 0 ? y
                 : (mTempRect.top - maxHeightPx)) > dragLayer.getTop() + insets.top;
+        if (mIsAboveIcon && maxHeightPx == 0 && ExtPopupMenu.isStyled(getContext())
+                && mTempRect.bottom + height <= dragLayer.getBottom() - insets.bottom) {
+            // 菜单优先放在图标下方
+            mIsAboveIcon = false;
+        }
         if (!mIsAboveIcon) {
             y = mTempRect.top + iconHeight + extraVerticalSpace;
             height -= extraVerticalSpace;

@@ -1,6 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="ext_action_freeform">小窗</string>
-    <string name="ext_shortcut_freeform">小窗打开</string>
-    <string name="ext_mini_drop_hint">松手变为迷你小窗</string>
-</resources>

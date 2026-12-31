@@ -19,6 +19,7 @@ import android.animation.LayoutTransition
 import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.PointF
+import android.graphics.Rect
 import android.graphics.Typeface
 import android.os.Handler
 import android.view.MotionEvent
@@ -183,7 +184,9 @@ private constructor(
                 resources.getDimensionPixelSize(R.dimen.bg_popup_item_width),
             )
 
-        if (deepShortcutCount > 0) {
+        if (ExtPopupMenu.isStyled(context)) {
+            addStyledShortcuts(deepShortcutCount, systemShortcuts)
+        } else if (deepShortcutCount > 0) {
             addAllShortcuts(deepShortcutCount, systemShortcuts)
         } else if (systemShortcuts.isNotEmpty()) {
             addSystemShortcuts(
@@ -195,6 +198,32 @@ private constructor(
         ExtPopupAppearance.apply(this)
         show()
         loadAppShortcuts(itemInfo)
+    }
+
+    /** 固定三组、每项都带文字的菜单，内容见 [ExtPopupMenu]。 */
+    private fun addStyledShortcuts(deepShortcutCount: Int, shortcuts: List<SystemShortcut<*>>) {
+        val groups = ExtPopupMenu.group(mActivityContext, itemInfo, originalIcon, shortcuts)
+        val target = Rect().also { getTargetObjectLocation(it) }
+        val insets = popupContainer.insets
+        val space =
+            max(target.top - insets.top, popupContainer.height - insets.bottom - target.bottom)
+        val shownCount =
+            ExtPopupMenu.fitShortcutCount(
+                deepShortcutCount,
+                groups.sumOf { it.size },
+                space,
+                resources.displayMetrics.density,
+            )
+        if (shownCount > 0) addDeepShortcuts(shownCount, 0f)
+        for (group in groups) {
+            addSystemShortcuts(
+                group,
+                R.layout.system_shortcut_rows_container,
+                R.layout.system_shortcut,
+            )
+        }
+        // 读屏打开菜单时先落在第一组
+        systemShortcutContainer = getChildAt(0) as? ViewGroup
     }
 
     /** Animates and loads shortcuts on background thread for this popup container */

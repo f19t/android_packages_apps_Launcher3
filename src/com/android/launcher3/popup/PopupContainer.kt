@@ -38,7 +38,9 @@ import com.android.launcher3.R
 import com.android.launcher3.accessibility.LauncherAccessibilityDelegate
 import com.android.launcher3.dragndrop.DragController
 import com.android.launcher3.dragndrop.DragOptions
+import com.android.launcher3.folder.ExtLargeFolder
 import com.android.launcher3.folder.Folder
+import com.android.launcher3.folder.FolderIcon
 import com.android.launcher3.logging.StatsLogManager.LauncherEvent
 import com.android.launcher3.logging.StatsLogManager.LauncherEvent.IGNORE
 import com.android.launcher3.model.data.ItemInfo
@@ -313,6 +315,7 @@ open class PopupContainer<T : ActivityContext>(
         outPos.bottom =
             outPos.top +
                 if (iconHeight != null && iconHeight > 0) iconHeight else originalView.height
+        (originalView as? FolderIcon)?.let { ExtLargeFolder.adjustPopupTarget(it, outPos) }
     }
 
     override fun isOfType(type: Int): Boolean {

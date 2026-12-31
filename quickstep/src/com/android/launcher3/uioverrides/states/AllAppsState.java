@@ -15,6 +15,7 @@
  */
 package com.android.launcher3.uioverrides.states;
 
+import static com.android.app.animation.Interpolators.ACCELERATE_2;
 import static com.android.launcher3.Utilities.shouldReduceWorkspaceBlurUsage;
 import static com.android.launcher3.logging.StatsLogManager.LAUNCHER_STATE_ALLAPPS;
 
@@ -27,6 +28,7 @@ import com.android.launcher3.Launcher;
 import com.android.launcher3.LauncherState;
 import com.android.launcher3.LauncherUiState;
 import com.android.launcher3.R;
+import com.android.launcher3.ext.ExtLauncherConfig;
 import com.android.launcher3.util.Themes;
 import com.android.launcher3.views.ActivityContext;
 import com.android.launcher3.views.ScrimColors;
@@ -120,6 +122,21 @@ public class AllAppsState extends LauncherState {
                 ? NO_SCALE
                 : launcher.getDeviceProfile().getWorkspaceProfile().getWorkspaceContentScale();
         return new ScaleAndTranslation(scale, NO_OFFSET, NO_OFFSET);
+    }
+
+    @Override
+    public PageAlphaProvider getWorkspacePageAlphaProvider(Launcher launcher) {
+        if (!launcher.getDeviceProfile().getDeviceProperties().isPhone()
+                || !ExtLauncherConfig.isLauncherStyleEnabled(launcher)) {
+            return super.getWorkspacePageAlphaProvider(launcher);
+        }
+        // 桌面内容整个淡出。否则桌面顶部的搜索框模糊后，在抽屉的搜索框下面留下一条白带
+        return new PageAlphaProvider(ACCELERATE_2) {
+            @Override
+            public float getPageAlpha(int pageIndex) {
+                return 0f;
+            }
+        };
     }
 
     @Override

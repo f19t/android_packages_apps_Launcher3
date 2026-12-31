@@ -46,6 +46,7 @@ import com.android.launcher3.folder.Folder;
 import com.android.launcher3.logging.StatsLogManager;
 import com.android.launcher3.model.data.ItemInfoWithIcon;
 import com.android.launcher3.model.data.WorkspaceItemInfo;
+import com.android.launcher3.popup.ExtPopupMenu;
 import com.android.launcher3.popup.PopupContainerWithArrow;
 import com.android.launcher3.util.Themes;
 import com.android.launcher3.views.ActivityContext;
@@ -198,6 +199,8 @@ public class DeepShortcutView extends FrameLayout implements BubbleTextHolder {
     }
 
     private void setupAddButton() {
+        // 菜单样式把图标放在右侧，这个深色圆形加号会正好盖住它。加到桌面用长按拖动
+        if (ExtPopupMenu.isStyled(getContext())) return;
         mAddButton.setVisibility(VISIBLE);
         mBubbleText.setPadding(
                 mBubbleText.getPaddingStart(),

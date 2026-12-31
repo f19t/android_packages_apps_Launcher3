@@ -20,7 +20,10 @@ import android.content.Context
 import android.content.res.ColorStateList
 import android.content.res.Configuration
 import android.graphics.Color
+import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.InsetDrawable
+import android.graphics.drawable.RippleDrawable
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
@@ -48,11 +51,13 @@ object ExtPopupAppearance {
     private const val ROW_PAD_H_DP = 14f
     private const val ICON_DP = 22f
     private const val TEXT_SP = 15f
+    private const val ROW_CORNER_DP = 18f
 
     /** 删除一类的操作用红色。 */
     private val DANGER_LABELS =
         setOf(
             R.string.remove_system_shortcut_label,
+            R.string.uninstall_drop_target_label,
             R.string.uninstall_private_system_shortcut_label,
         )
 
@@ -64,6 +69,8 @@ object ExtPopupAppearance {
     private val DARK_DANGER = Color.rgb(255, 140, 131) // #FF8C83
     private val LIGHT_DIVIDER = Color.argb(20, 21, 23, 27) // 0.08
     private val DARK_DIVIDER = Color.argb(26, 255, 255, 255) // 0.10
+    private val LIGHT_PRESSED = Color.argb(26, 21, 23, 27)
+    private val DARK_PRESSED = Color.argb(41, 255, 255, 255)
 
     @JvmStatic
     fun getBackgroundColor(context: Context): Int {
@@ -149,12 +156,32 @@ object ExtPopupAppearance {
         if (groups.size > 1 && container is LinearLayout) {
             container.showDividers = LinearLayout.SHOW_DIVIDER_MIDDLE
             container.dividerDrawable =
-                GradientDrawable().apply {
-                    shape = GradientDrawable.RECTANGLE
-                    setSize(0, dividerHeight)
-                    setColor(dividerColor)
-                }
+                InsetDrawable(
+                    GradientDrawable().apply {
+                        shape = GradientDrawable.RECTANGLE
+                        setSize(0, dividerHeight)
+                        setColor(dividerColor)
+                    },
+                    rowPadH,
+                    pad,
+                    rowPadH,
+                    pad,
+                )
         }
+    }
+
+    /** 按下时整行的圆角底色。 */
+    private fun pressedBackground(row: View): RippleDrawable {
+        val isNight =
+            (row.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+                Configuration.UI_MODE_NIGHT_YES
+        val mask =
+            GradientDrawable().apply {
+                cornerRadius = ROW_CORNER_DP * row.resources.displayMetrics.density
+                setColor(Color.WHITE)
+            }
+        val color = if (isNight) DARK_PRESSED else LIGHT_PRESSED
+        return RippleDrawable(ColorStateList.valueOf(color), null, mask)
     }
 
     private fun styleRow(
@@ -189,6 +216,9 @@ object ExtPopupAppearance {
         if (textView != null) {
             textView.setTextSize(TypedValue.COMPLEX_UNIT_SP, TEXT_SP)
             textView.setTextColor(color)
+            textView.typeface =
+                Typeface.create(Typeface.create("sans-serif", Typeface.NORMAL), 500, false)
+            textView.background = pressedBackground(row)
             textView.gravity = Gravity.START or Gravity.CENTER_VERTICAL
             textView.setPaddingRelative(rowPadH, 0, rowPadH + iconSize + rowPadH / 2, 0)
         }

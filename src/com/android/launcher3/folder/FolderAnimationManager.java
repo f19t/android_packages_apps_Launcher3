@@ -152,8 +152,11 @@ public class FolderAnimationManager implements FolderAnimationCreator {
 
         // Match position of the FolderIcon
         final Rect folderIconPos = new Rect();
+        // 展开时桌面是缩小的，先还原再取图标位置，否则收起的终点会偏
+        final float extDesktopScale = ExtFolderAnimation.beginMeasure(mFolder);
         float scaleRelativeToDragLayer = mFolder.mActivityContext.getDragLayer()
                 .getDescendantRectRelativeToSelf(mFolderIcon, folderIconPos);
+        ExtFolderAnimation.endMeasure(mFolder, extDesktopScale);
         int scaledRadius = mPreviewBackground.getScaledRadius();
         float initialSize = (scaledRadius * 2) * scaleRelativeToDragLayer;
 
@@ -162,6 +165,12 @@ public class FolderAnimationManager implements FolderAnimationCreator {
         float previewSize = rule.getIconSize() * previewScale;
         float baseIconSize = getBubbleTextView(itemsInPreview.get(0)).getIconSize();
         float initialScale = previewSize / baseIconSize * scaleRelativeToDragLayer;
+        // 大文件夹从整张卡片展开，不是从中间的小图标
+        final Rect extCard = ExtLargeFolder.getCardBounds(mFolderIcon);
+        if (extCard != null) {
+            initialSize = extCard.width() * scaleRelativeToDragLayer;
+            initialScale = initialSize / lp.width;
+        }
         final float finalScale = 1f;
         float scale = mIsOpening ? initialScale : finalScale;
         mFolder.setPivotX(0);
@@ -182,21 +191,30 @@ public class FolderAnimationManager implements FolderAnimationCreator {
             previewItemOffsetX = (int) (lp.width * initialScale - initialSize);
         }
 
-        final int paddingOffsetX = (int) (mContent.getPaddingLeft() * initialScale);
-        final int paddingOffsetY = (int) (mContent.getPaddingTop() * initialScale);
+        final int paddingOffsetX =
+                extCard != null ? 0 : (int) (mContent.getPaddingLeft() * initialScale);
+        final int paddingOffsetY =
+                extCard != null ? 0 : (int) (mContent.getPaddingTop() * initialScale);
+        final int extHeader = ExtFolderLayout.headerHeight(mFolder);
+        final int iconOffsetX = extCard != null ? extCard.left : mPreviewBackground.getOffsetX();
+        final int iconOffsetY = extCard != null ? extCard.top : mPreviewBackground.getOffsetY();
 
         int initialX = folderIconPos.left + mFolder.getPaddingLeft()
-                + Math.round(mPreviewBackground.getOffsetX() * scaleRelativeToDragLayer)
+                + Math.round(iconOffsetX * scaleRelativeToDragLayer)
                 - paddingOffsetX - previewItemOffsetX;
         int initialY = folderIconPos.top + mFolder.getPaddingTop()
-                + Math.round(mPreviewBackground.getOffsetY() * scaleRelativeToDragLayer)
-                - paddingOffsetY;
+                + Math.round(iconOffsetY * scaleRelativeToDragLayer)
+                - paddingOffsetY - extHeader;
         final float xDistance = initialX - lp.x;
         final float yDistance = initialY - lp.y;
 
         // Set up the Folder background.
-        final int initialColor = Themes.getAttrColor(mContext, R.attr.folderPreviewColor);
-        final int finalColor = Themes.getAttrColor(mContext, R.attr.folderBackgroundColor);
+        final int initialColor = extCard != null
+                ? ExtFolderAppearance.cardColorOr(mContext, 0)
+                : ExtFolderAppearance.iconBackgroundOr(mContext,
+                        Themes.getAttrColor(mContext, R.attr.folderPreviewColor));
+        final int finalColor = ExtFolderAppearance.cardColorOr(mContext,
+                Themes.getAttrColor(mContext, R.attr.folderBackgroundColor));
 
         mFolderBackground.mutate();
         mFolderBackground.setColor(mIsOpening ? initialColor : finalColor);
@@ -207,8 +225,11 @@ public class FolderAnimationManager implements FolderAnimationCreator {
                 paddingOffsetY,
                 Math.round((totalOffsetX + initialSize)),
                 Math.round((paddingOffsetY + initialSize)));
-        Rect endRect = new Rect(0, 0, lp.width, lp.height);
         float finalRadius = mFolderBackground.getCornerRadius();
+        // 面板在名称下方，只有面板参与裁剪。内容的裁剪范围用自己的坐标，不受影响
+        Rect panelStartRect = new Rect(startRect);
+        panelStartRect.offset(0, extHeader);
+        Rect panelEndRect = new Rect(0, extHeader, lp.width, lp.height);
 
         // Create the animators.
         AnimatorSet a = new AnimatorSet();
@@ -255,7 +276,7 @@ public class FolderAnimationManager implements FolderAnimationCreator {
         ShapeDelegate shapeDelegate = ThemeManager.INSTANCE.get(mContext).getFolderShape();
         // Create reveal animator for the folder background
         play(a, shapeDelegate.createRevealAnimator(
-                mFolder, startRect, endRect, finalRadius, !mIsOpening));
+                mFolder, panelStartRect, panelEndRect, finalRadius, !mIsOpening));
 
         int page = mIsOpening ? mContent.getCurrentPage() : mContent.getDestinationPage();
         if (Utilities.isRtl(mContext.getResources())) {
@@ -301,9 +322,7 @@ public class FolderAnimationManager implements FolderAnimationCreator {
         int midDuration = mActiveDuration / 2;
         Animator z = getAnimator(mFolder, View.TRANSLATION_Z, -mFolder.getElevation(), 0);
         play(a, z, mIsOpening ? midDuration : 0, midDuration);
-        if (extFolder) {
-            ExtFolderAnimation.attachWorkspaceScale(mFolder, mIsOpening, a, mActiveDuration);
-        }
+        ExtFolderAnimation.attachDesktop(mFolder, mIsOpening, a, mActiveDuration);
 
         // Store clip variables.
         // Because {@link #onAnimationStart} and {@link #onAnimationEnd} callbacks are sent to
@@ -365,13 +384,15 @@ public class FolderAnimationManager implements FolderAnimationCreator {
         // We set the interpolator on all current child animators here, because the preview item
         // animators may use a different interpolator.
         for (Animator animator : a.getChildAnimations()) {
-            animator.setInterpolator(
-                    mIsOpening
+            animator.setInterpolator(extFolder
+                    ? ExtFolderAnimation.getInterpolator(mIsOpening)
+                    : mIsOpening
                     ? mFolderOpenInterpolator
                     : mFolderCloseInterpolator
             );
         }
 
+        if (extCard != null) return a;
         int radiusDiff = scaledRadius - mPreviewBackground.getRadius();
         addPreviewItemAnimators(a, initialScale / scaleRelativeToDragLayer,
                 // Background can have a scaled radius in drag and drop mode, so we need to add the

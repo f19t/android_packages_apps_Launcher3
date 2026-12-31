@@ -138,6 +138,20 @@ object ExtLargeFolder {
         return true
     }
 
+    /** 大文件夹卡片在图标里的位置，不是大文件夹时返回 null。 */
+    @JvmStatic
+    fun getCardBounds(icon: FolderIcon): Rect? =
+        Rect().takeIf { getPreviewBounds(icon, it) && !it.isEmpty }
+
+    /** 长按菜单要避开整张卡片。[outPos] 传入时左上角是图标内容区的左上角。 */
+    @JvmStatic
+    fun adjustPopupTarget(icon: FolderIcon, outPos: Rect) {
+        val card = getCardBounds(icon) ?: return
+        val left = outPos.left - icon.paddingLeft + card.left
+        val top = outPos.top - icon.paddingTop + card.top
+        outPos.set(left, top, left + card.width(), top + card.height())
+    }
+
     @JvmStatic
     fun syncLayout(icon: FolderIcon) {
         val folderName = icon.mFolderName ?: return

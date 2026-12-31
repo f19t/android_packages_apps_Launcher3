@@ -367,6 +367,7 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
      * arrows if pointer is enabled and indicator is visible.
      */
     public void onIndicatorVisibilityChanged() {
+        if (ExtFolderLayout.onIndicatorVisibilityChanged(this)) return;
         mLeftArrow.setVisibility(mPageIndicator.getVisibility());
         mRightArrow.setVisibility(mPageIndicator.getVisibility());
 
@@ -858,6 +859,7 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
         } else {
             mFolderName.setTranslationX(0);
         }
+        if (ExtFolderLayout.hasHeader(this)) mFolderName.setTranslationX(0);
 
         mPageIndicator.stopAllAnimations();
 
@@ -894,7 +896,7 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
     private FolderAnimationCreator getFolderAnimationManager() {
         boolean shouldUseSpringMotion = Flags.enableLauncherIconShapes()
                 && Flags.enableExpressiveFolderExpansion();
-        if (shouldUseSpringMotion) {
+        if (shouldUseSpringMotion && !ExtFolderAnimation.isActive()) {
             ShapeDelegate shapeDelegate =
                     ThemeManager.INSTANCE.get(mActivityContext.asContext()).getFolderShape();
             return new FolderAnimationSpringBuilderManager(
@@ -940,7 +942,7 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
         if (animate) {
             animateClosed();
         } else {
-            ExtFolderAnimation.resetWorkspaceScale(this);
+            ExtFolderAnimation.resetDesktop(this);
             closeComplete(false);
             post(this::announceAccessibilityChanges);
         }
@@ -1020,7 +1022,7 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
     private void closeComplete(boolean wasAnimated) {
         mIsOpen = false;
         mBlurBackgroundHelper.folderCloseComplete();
-        ExtFolderAnimation.resetWorkspaceScale(this);
+        ExtFolderAnimation.resetDesktop(this);
 
         // TODO: Clear all active animations.
         BaseDragLayer parent = (BaseDragLayer) getParent();
@@ -1095,7 +1097,8 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
     private int getTargetRank(DragObject d, float[] recycle) {
         recycle = d.getVisualCenter(recycle);
         return mContent.findNearestArea(
-                (int) recycle[0] - getPaddingLeft(), (int) recycle[1] - getPaddingTop());
+                (int) recycle[0] - getPaddingLeft(), (int) recycle[1] - getPaddingTop()
+                        - ExtFolderLayout.headerHeight(this));
     }
 
     @Override
@@ -1324,6 +1327,7 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
         int top = Utilities.boundToRange(centeredTop, sTempRect.top, sTempRect.bottom - height);
         int[] inOutPosition = new int[]{left, top};
         mActivityContext.updateOpenFolderPosition(inOutPosition, sTempRect, width, height);
+        ExtFolderLayout.adjustPosition(this, inOutPosition, sTempRect, width, height);
         left = inOutPosition[0];
         top = inOutPosition[1];
 
@@ -1337,7 +1341,7 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
         lp.x = left;
         lp.y = top;
 
-        mBackground.setBounds(0, 0, width, height);
+        mBackground.setBounds(0, ExtFolderLayout.headerHeight(this), width, height);
     }
 
     protected int getContentAreaHeight() {
@@ -1350,7 +1354,8 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
     int getMaxContentAreaHeight() {
         DeviceProfile grid = mActivityContext.getDeviceProfile();
         return grid.getDeviceProperties().getAvailableHeightPx()
-                - grid.getWorkspaceProfile().getTotalWorkspacePadding().y - getFooterHeight();
+                - grid.getWorkspaceProfile().getTotalWorkspacePadding().y - getFooterHeight()
+                - ExtFolderLayout.headerHeight(this);
     }
 
     @VisibleForTesting
@@ -1370,12 +1375,13 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
 
     @VisibleForTesting
     int getFolderHeight(int contentAreaHeight) {
-        return getPaddingTop() + getPaddingBottom() + contentAreaHeight + getFooterHeight();
+        return getPaddingTop() + getPaddingBottom() + contentAreaHeight + getFooterHeight()
+                + ExtFolderLayout.headerHeight(this);
     }
 
     @VisibleForTesting
     int getFooterHeight() {
-        return mFooterHeight;
+        return ExtFolderLayout.footerHeight(this, mFooterHeight);
     }
 
     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
@@ -1389,7 +1395,8 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
         mContent.measure(contentAreaWidthSpec, contentAreaHeightSpec);
 
         mFooter.measure(contentAreaWidthSpec,
-                MeasureSpec.makeMeasureSpec(mFooterHeight, MeasureSpec.EXACTLY));
+                MeasureSpec.makeMeasureSpec(getFooterHeight(), MeasureSpec.EXACTLY));
+        ExtFolderLayout.measureHeader(this, contentWidth);
 
         int folderWidth = getPaddingLeft() + getPaddingRight() + contentWidth;
         int folderHeight = getFolderHeight(contentHeight);
@@ -1882,7 +1889,7 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
                     return true;
                 }
                 return false;
-            } else if (!dl.isEventOverView(this, ev)
+            } else if (!ExtFolderLayout.isEventOverFolder(this, dl, ev)
                     && mLauncherDelegate.interceptOutsideTouch(ev, dl, this)) {
                 return true;
             }
@@ -1912,7 +1919,9 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
             int count = canvas.save();
             canvas.clipPath(mClipPath.getPath());
 
-            mBlurBackgroundHelper.drawFolderBlur(canvas, mClipPath, this);
+            if (!ExtFolderLayout.hasHeader(this)) {
+                mBlurBackgroundHelper.drawFolderBlur(canvas, mClipPath, this);
+            }
             mBackground.draw(canvas);
 
             if (!mIsAnimatingClosed) {
@@ -1923,9 +1932,15 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
             if (mIsAnimatingClosed) {
                 // If animating closed, avoid clipping content as preview items protrude past clip.
                 super.dispatchDraw(canvas);
+            } else if (ExtFolderLayout.hasHeader(this)) {
+                // 名称在面板上方，不在裁剪范围里，单独画
+                drawChild(canvas, mFolderName, getDrawingTime());
             }
         } else {
-            mBlurBackgroundHelper.drawFolderBlur(canvas, null, this);
+            // 套用样式时背景已整屏模糊，面板不再单独模糊
+            if (!ExtFolderLayout.hasHeader(this)) {
+                mBlurBackgroundHelper.drawFolderBlur(canvas, null, this);
+            }
             mBackground.draw(canvas);
 
             super.dispatchDraw(canvas);

@@ -541,6 +541,7 @@ public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
         List<SystemShortcut.Factory> shortcuts = new ArrayList(Arrays.asList(
                 APP_INFO,
                 com.android.launcher3.ext.ExtFreeformLauncher.SHORTCUT_FACTORY,
+                com.android.launcher3.ext.ExtPolicyShortcut.FACTORY,
                 WellbeingModel.SHORTCUT_FACTORY,
                 mHotseatPredictionController));
         int container = itemInfo.container;

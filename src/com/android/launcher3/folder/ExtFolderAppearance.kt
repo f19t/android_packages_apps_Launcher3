@@ -31,17 +31,13 @@ import com.android.launcher3.graphics.ShapeDelegate
 /**
  * 文件夹展开外观（受 `ext_launcher_style` 开关控制）：
  * - 圆角 32dp 半透明卡片（浅色 rgba(255,255,255,0.78) / 深色 rgba(44,48,56,0.80)）
- * - 内边距：上 26dp、左右 14dp、下 20dp
- * - 名称 20sp / 600 字重居中显示
+ * - 名称 20sp / 600 字重居中显示，位置和面板内边距见 [ExtFolderLayout]
  * - 分页强制 3×3
  *
  * 开关关闭时完整恢复默认样式。
  */
 object ExtFolderAppearance {
     private const val CARD_CORNER_DP = 32f
-    private const val PAD_TOP_DP = 26f
-    private const val PAD_HORIZ_DP = 14f
-    private const val PAD_BOTTOM_DP = 20f
     private const val TITLE_SP = 20f
 
     /** 未展开的文件夹 60dp：内边距 9、间距 4，每个小图标 19。 */
@@ -75,21 +71,30 @@ object ExtFolderAppearance {
         if (bg is GradientDrawable) {
             bg.shape = GradientDrawable.RECTANGLE
             bg.cornerRadius = CARD_CORNER_DP * density
-            bg.setColor(if (isNight) DARK_CARD_COLOR else LIGHT_CARD_COLOR)
+            bg.setColor(cardColorOr(ctx, 0))
         }
 
-        val padH = (PAD_HORIZ_DP * density).toInt()
-        val padTop = (PAD_TOP_DP * density).toInt()
-        val padBottom = (PAD_BOTTOM_DP * density).toInt()
-        content.setPadding(padH, padTop, padH, padBottom)
+        ExtFolderLayout.install(folder, content, folderName)
 
         folderName.gravity = Gravity.CENTER
         folderName.setTextSize(TypedValue.COMPLEX_UNIT_SP, TITLE_SP)
-        folderName.setTypeface(Typeface.create("sans-serif", Typeface.BOLD))
+        folderName.setTypeface(Typeface.create(Typeface.create("sans-serif", Typeface.NORMAL), 600, false))
         val textColor = if (isNight) DARK_TEXT_COLOR else LIGHT_TEXT_COLOR
         folderName.setTextColor(textColor)
         // “修改名称”只是提示，不能和真正的名称一样醒目
         folderName.setHintTextColor((textColor and 0x00FFFFFF) or (0x73 shl 24))
+    }
+
+    @JvmStatic fun isStyled(): Boolean = ExtLauncherConfig.isLauncherStyleEnabled()
+
+    /** 面板底色。展开动画的终点色也用它，否则会被主题色盖掉。 */
+    @JvmStatic
+    fun cardColorOr(context: Context, default: Int): Int {
+        if (!ExtLauncherConfig.isLauncherStyleEnabled(context)) return default
+        val isNight =
+            (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+                Configuration.UI_MODE_NIGHT_YES
+        return if (isNight) DARK_CARD_COLOR else LIGHT_CARD_COLOR
     }
 
     /** 预览图标按 2×2 排列。原生沿圆周摆放，圆角方形底上会超出边缘。 */

@@ -5,4 +5,8 @@
     <string name="ext_large_folder_no_space">当前桌面没有足够的 2×2 空位</string>
     <string name="ext_recents_clear_all">全部清除</string>
     <string name="ext_folder_default_name">文件夹</string>
+    <string name="ext_action_freeform">小窗</string>
+    <string name="ext_shortcut_freeform">小窗打开</string>
+    <string name="ext_mini_drop_hint">松手变为迷你小窗</string>
+    <string name="ext_shortcut_policy">后台策略</string>
 </resources>

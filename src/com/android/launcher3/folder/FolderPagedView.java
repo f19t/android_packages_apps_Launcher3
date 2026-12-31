@@ -149,6 +149,7 @@ public class FolderPagedView extends PagedView<PageIndicatorDots> implements Cli
         // Update grid size
         for (int i = getPageCount() - 1; i >= 0; i--) {
             getPageAt(i).setGridSize(mGridCountX, mGridCountY);
+            ExtFolderLayout.applyCellSize(mFolder, getPageAt(i));
         }
     }
 
@@ -296,6 +297,7 @@ public class FolderPagedView extends PagedView<PageIndicatorDots> implements Cli
         page.getShortcutsAndWidgets().setMotionEventSplittingEnabled(false);
         page.setInvertIfRtl(true);
         page.setGridSize(mGridCountX, mGridCountY);
+        ExtFolderLayout.applyCellSize(mFolder, page);
 
         addView(page, -1, generateDefaultLayoutParams());
         return page;
@@ -408,7 +410,7 @@ public class FolderPagedView extends PagedView<PageIndicatorDots> implements Cli
         mPageIndicator.setVisibility(getPageCount() > 1 ? View.VISIBLE : View.GONE);
         mFolder.onIndicatorVisibilityChanged();
         // Set the gravity as LEFT or RIGHT instead of START, as START depends on the actual text.
-        int horizontalGravity = getPageCount() > 1
+        int horizontalGravity = getPageCount() > 1 && !ExtFolderLayout.hasHeader(mFolder)
                 ? (mIsRtl ? Gravity.RIGHT : Gravity.LEFT) : Gravity.CENTER_HORIZONTAL;
         mFolder.getFolderName().setGravity(horizontalGravity | Gravity.CENTER_VERTICAL);
     }
