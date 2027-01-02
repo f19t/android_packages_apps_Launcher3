@@ -29,6 +29,7 @@ import com.android.launcher3.views.ActivityContext;
 import com.android.launcher3.views.ScrimColors;
 import com.android.quickstep.fallback.RecentsState;
 import com.android.quickstep.util.LayoutUtils;
+import com.android.quickstep.views.ExtRecentsStack;
 import com.android.quickstep.views.RecentsView;
 
 /**
@@ -114,6 +115,9 @@ public class BackgroundAppState extends OverviewState {
 
     @Override
     public ScrimColors getWorkspaceScrimColor(Launcher launcher) {
+        if (ExtRecentsStack.shouldUseBackgroundScrim(launcher)) {
+            return OVERVIEW.getWorkspaceScrimColor(launcher);
+        }
         return new ScrimColors(
                 /* backgroundColor= */ Color.TRANSPARENT,
                 /* foregroundColor= */ Color.TRANSPARENT);

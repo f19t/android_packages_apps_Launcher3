@@ -19,6 +19,7 @@ import android.animation.AnimatorSet
 import android.animation.ObjectAnimator
 import android.graphics.Color
 import android.view.View
+import com.android.launcher3.Launcher
 import com.android.launcher3.anim.AnimatedFloat
 import com.android.launcher3.ext.ExtLauncherConfig
 import kotlin.math.abs
@@ -65,6 +66,15 @@ object ExtRecentsStack {
             !recentsView.showAsGrid() &&
             recentsView.pagedOrientationHandler.isLayoutNaturalToLauncher &&
             recentsView.pageCount > 0
+
+    @JvmStatic
+    fun shouldUseBackgroundScrim(launcher: Launcher): Boolean {
+        val deviceProperties = launcher.deviceProfile.deviceProperties
+        return ExtLauncherConfig.isRecentsStackEnabled(launcher) &&
+            deviceProperties.isPhone &&
+            !deviceProperties.isLandscape &&
+            !launcher.areDesktopTasksVisible()
+    }
 
     /** 堆叠时后面的几张也露在外面，不能只算相邻的一张。 */
     @JvmStatic
