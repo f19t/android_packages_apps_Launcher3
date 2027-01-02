@@ -784,6 +784,10 @@ constructor(
         isBeingDraggedForDismissal = false
         isBeingDismissed = false
         resetPersistentViewTransforms()
+        extStackTranslationX = 0f
+        extStackScale = 1f
+        setExtStackHeaderAlpha(1f, 1f)
+        extStackApplied = false
 
         groupTask = null
         viewModel.unbind()
@@ -1933,10 +1937,6 @@ constructor(
         animateToIconScale = 1f
         animateToIconTranslationX = 0f
         animateToIconTranslationY = 0f
-        extStackTranslationX = 0f
-        extStackScale = 1f
-        setExtStackHeaderAlpha(1f, 1f)
-        extStackApplied = false
     }
 
     private fun getGridTrans(endTranslation: Float) =

@@ -38,6 +38,8 @@ object ExtLauncherConfig {
     private const val KEY_QUICK_SWITCH = "ext_quick_switch"
     private const val KEY_UNLOCK_ANIM = "ext_unlock_animation"
     private const val KEY_LAUNCHER_STYLE = "ext_launcher_style"
+    private const val NATIVE_SCRIM_THRESHOLD = 0.9f
+    private const val EXT_SCRIM_THRESHOLD = 0.4f
 
     @Volatile private var initialized = false
     @Volatile private var appContext: Context? = null
@@ -205,6 +207,10 @@ object ExtLauncherConfig {
         init(context)
         return launcherStyleEnabled
     }
+
+    @JvmStatic
+    fun getStatusBarScrimThreshold(context: Context): Float =
+        if (isLauncherStyleEnabled(context)) EXT_SCRIM_THRESHOLD else NATIVE_SCRIM_THRESHOLD
 
     @JvmStatic
     fun addUnlockAnimListener(listener: Runnable) {

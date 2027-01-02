@@ -30,6 +30,7 @@ import androidx.annotation.Px;
 import androidx.core.graphics.ColorUtils;
 
 import com.android.launcher3.Insettable;
+import com.android.launcher3.ext.ExtLauncherConfig;
 import com.android.launcher3.util.SystemUiController;
 
 import java.util.ArrayList;
@@ -38,8 +39,6 @@ import java.util.ArrayList;
  * Simple scrim which draws a flat color
  */
 public class ScrimView extends View implements Insettable {
-    private static final float STATUS_BAR_COLOR_FORCE_UPDATE_THRESHOLD = 0.9f;
-
     private final ArrayList<Runnable> mOpaquenessListeners = new ArrayList<>(1);
     private SystemUiController mSystemUiController;
     private ScrimDrawingController mDrawingController;
@@ -117,7 +116,7 @@ public class ScrimView extends View implements Insettable {
     private void updateSysUiColors() {
         // Use a light system UI (dark icons) if all apps is behind at least half of the
         // status bar.
-        final float threshold = STATUS_BAR_COLOR_FORCE_UPDATE_THRESHOLD;
+        final float threshold = ExtLauncherConfig.getStatusBarScrimThreshold(getContext());
         boolean forceChange = getVisibility() == VISIBLE
                 && getAlpha() > threshold
                 && (Color.alpha(mBackgroundColor) / 255f) > threshold;
