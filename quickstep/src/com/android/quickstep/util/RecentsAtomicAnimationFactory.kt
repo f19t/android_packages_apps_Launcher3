@@ -64,6 +64,7 @@ import com.android.launcher3.states.StateAnimationConfig.ANIM_WORKSPACE_TRANSLAT
 import com.android.launcher3.touch.AllAppsSwipeController
 import com.android.launcher3.util.NavigationMode
 import com.android.quickstep.split.SplitAnimationTimings
+import com.android.quickstep.views.ExtRecentsStack
 import com.android.quickstep.views.RecentsView
 import com.android.quickstep.views.RecentsViewContainer
 import kotlin.math.max
@@ -227,7 +228,12 @@ open class RecentsAtomicAnimationFactory<CONTAINER, STATE_TYPE : BaseState<STATE
                     RecentsView.RECENTS_SCALE_PROPERTY[overview] = RECENTS_PREPARE_SCALE
                 }
             }
-            config.setInterpolator(ANIM_WORKSPACE_FADE, OVERSHOOT_1_2)
+            config.setInterpolator(
+                ANIM_WORKSPACE_FADE,
+                if (fromState == NORMAL && ExtRecentsStack.isActive(overview))
+                    ExtRecentsStack.getWorkspaceEnterFadeInterpolator()
+                else OVERSHOOT_1_2,
+            )
             config.setInterpolator(ANIM_ALL_APPS_FADE, OVERSHOOT_1_2)
             config.setInterpolator(ANIM_OVERVIEW_SCALE, OVERSHOOT_1_2)
             config.setInterpolator(ANIM_DEPTH, OVERSHOOT_1_2)

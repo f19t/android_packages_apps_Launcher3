@@ -126,7 +126,8 @@ public class OverviewActionsView<T extends OverlayUICallbacks> extends FrameLayo
     private static final int INDEX_SCROLL_ALPHA = 5;
     private static final int INDEX_GROUPED_ALPHA = 6;
     private static final int INDEX_3P_LAUNCHER = 7;
-    private static final int NUM_ALPHAS = 8;
+    private static final int INDEX_EXT_ENTER_ALPHA = 8;
+    private static final int NUM_ALPHAS = 9;
 
     public @interface SplitButtonHiddenFlags { }
     public static final int FLAG_SMALL_SCREEN_HIDE_SPLIT = 1 << 0;
@@ -440,6 +441,10 @@ public class OverviewActionsView<T extends OverlayUICallbacks> extends FrameLayo
 
     public AnimatedFloat getIndexScrollAlpha() {
         return mAlphaProperties[INDEX_SCROLL_ALPHA];
+    }
+
+    public void setExtEnterAlpha(float alpha) {
+        mAlphaProperties[INDEX_EXT_ENTER_ALPHA].updateValue(alpha);
     }
 
     /**

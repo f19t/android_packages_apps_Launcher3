@@ -19,6 +19,8 @@ import android.animation.AnimatorSet
 import android.animation.ObjectAnimator
 import android.graphics.Color
 import android.view.View
+import android.view.animation.Interpolator
+import com.android.app.animation.Interpolators.OVERSHOOT_1_2
 import com.android.launcher3.Launcher
 import com.android.launcher3.anim.AnimatedFloat
 import com.android.launcher3.ext.ExtLauncherConfig
@@ -45,6 +47,16 @@ object ExtRecentsStack {
     /** 进入最近任务时，每往后一张晚多少才开始展开。 */
     private const val ENTER_LAG = 0.35f
     private const val MAX_ENTER_LAG_DEPTH = 3f
+    private const val ACTIONS_ENTER_START = 0.5f
+    private const val WORKSPACE_ENTER_END = 0.45f
+
+    private val workspaceEnterFadeInterpolator =
+        Interpolator { progress ->
+            OVERSHOOT_1_2.getInterpolation(
+                    (progress / WORKSPACE_ENTER_END).coerceIn(0f, 1f)
+                )
+                .coerceIn(0f, 1f)
+        }
 
     /** 当前卡片后面最多有几张看得见。 */
     const val VISIBLE_BEHIND = 3
@@ -76,6 +88,9 @@ object ExtRecentsStack {
             !launcher.areDesktopTasksVisible()
     }
 
+    @JvmStatic
+    fun getWorkspaceEnterFadeInterpolator(): Interpolator = workspaceEnterFadeInterpolator
+
     /** 堆叠时后面的几张也露在外面，不能只算相邻的一张。 */
     @JvmStatic
     fun isCardVisible(recentsView: RecentsView<*, *>, taskView: TaskView): Boolean {
@@ -96,6 +111,10 @@ object ExtRecentsStack {
         val pageSpacing = recentsView.pageSpacing.toFloat()
         val isRtl = recentsView.isRtl
         val adjacentOffset: Float = RecentsView.ADJACENT_PAGE_HORIZONTAL_OFFSET.get(recentsView)
+        val entered = 1f - adjacentOffset.coerceIn(0f, 1f)
+        recentsView.actionsView.setExtEnterAlpha(
+            ((entered - ACTIONS_ENTER_START) / (1f - ACTIONS_ENTER_START)).coerceIn(0f, 1f)
+        )
 
         for (i in 0 until recentsView.childCount) {
             val child = recentsView.getChildAt(i)
@@ -207,6 +226,7 @@ object ExtRecentsStack {
     }
 
     private fun resetAll(recentsView: RecentsView<*, *>) {
+        recentsView.actionsView.setExtEnterAlpha(1f)
         for (i in 0 until recentsView.childCount) {
             val child = recentsView.getChildAt(i)
             if (child !is TaskView) continue
